@@ -139,8 +139,9 @@ namespace ConsistentTVSeasonImages.Services
         public object Get(AvailabilityRequest request)
         {
             var cache = LoadAvailability(); var entries = cache?.Entries ?? new List<AvailabilityOpportunity>();
+            var ignored = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
             var seasons = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Season).Name }, Recursive = true }).OfType<Season>().ToLookup(x => x.SeriesId.ToString(CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
-            var live = cache != null && cache.Version == AvailabilityCacheVersion ? entries.Select(x => GetLiveAvailability(x, seasons[x.SeriesId].ToArray())).ToArray() : new AvailabilityFlags[0];
+            var live = cache != null && cache.Version == AvailabilityCacheVersion ? entries.Where(x => !ignored.Contains(x.SeriesId)).Select(x => GetLiveAvailability(x, seasons[x.SeriesId].ToArray())).ToArray() : new AvailabilityFlags[0];
             var posterOnly = live.Count(x => x.Poster && !x.Banner); var bannerOnly = live.Count(x => x.Banner && !x.Poster); var both = live.Count(x => x.Poster && x.Banner);
             var posterTotal = posterOnly + both; var bannerTotal = bannerOnly + both; var either = posterOnly + bannerOnly + both;
             logger.Info("Availability cache counts. PosterOnly={0}, BannerOnly={1}, Both={2}, PosterTotal={3}, BannerTotal={4}, Either={5}, CachedShows={6}", posterOnly, bannerOnly, both, posterTotal, bannerTotal, either, entries.Count);
@@ -257,25 +258,34 @@ namespace ConsistentTVSeasonImages.Services
                 }
                 if (failures.Count > 0) throw new IOException("Availability scan retained its checkpoint but could not complete " + failures.Count + " show(s). They will be retried on the next run.");
                 var preference = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable);
-                var posterShows = 0; var bannerShows = 0;
+                var ignoredIds = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
+                var posterNames = new List<string>(); var bannerNames = new List<string>();
                 foreach (var opportunity in work.Opportunities)
                 {
                     var item = library.GetItemById(opportunity.SeriesId) as Series; if (item == null) continue;
                     var currentSeasons = GetSeasons(item);
                     var live = GetLiveAvailability(opportunity, currentSeasons);
-                    if (live.Poster) posterShows++; if (live.Banner) bannerShows++;
+                    if (live.Poster && !ignoredIds.Contains(opportunity.SeriesId)) posterNames.Add(opportunity.SeriesName);
+                    if (live.Banner && !ignoredIds.Contains(opportunity.SeriesId)) bannerNames.Add(opportunity.SeriesName);
+                    if (ignoredIds.Contains(opportunity.SeriesId)) continue;
                     if (live.Poster) { if (preference == "All" || preference == "Posters") await SendTransientAdminToast("Season poster images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Poster, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
                     if (live.Banner) { if (preference == "All" || preference == "Banners") await SendTransientAdminToast("Season banner images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Banner, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
                 }
+                var posterShows = posterNames.Count; var bannerShows = bannerNames.Count;
                 var finalCache = new AvailabilityCache { Version = AvailabilityCacheVersion, CreatedUtc = DateTime.UtcNow, Entries = work.Opportunities.ToList(), SeriesIds = work.Opportunities.Where(x => x.Poster || x.Banner).Select(x => x.SeriesId).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
                 WriteJsonAtomically(availabilityPath, finalCache);
                 if (fileSystem.FileExists(availabilityWorkPath)) fileSystem.DeleteFile(availabilityWorkPath);
-                CreateRunActivity("Consistent Season Images availability cache completed", "Scanned " + series.Length + " shows; " + posterShows + " currently have available season posters and " + bannerShows + " currently have available season banners.", LogSeverity.Info);
+                CreateRunActivity("Consistent Season Images availability cache completed", "Scanned " + series.Length + " shows; " + FormatAvailableShowCount(posterNames) + " currently have available season posters and " + FormatAvailableShowCount(bannerNames) + " currently have available season banners.", LogSeverity.Info);
                 logger.Info("Availability cache build completed. Shows={0}, AvailableShows={1}, PosterShows={2}, BannerShows={3}", series.Length, finalCache.SeriesIds.Count, posterShows, bannerShows);
             }
             catch (OperationCanceledException) { CreateRunActivity("Consistent Season Images availability cache cancelled", "The resumable checkpoint was retained.", LogSeverity.Info); throw; }
             catch (Exception ex) { CreateRunActivity("Consistent Season Images availability cache failed", ex.Message, LogSeverity.Error); throw; }
             finally { lock (AvailabilitySync) availabilityBuilding = false; }
+        }
+
+        private static string FormatAvailableShowCount(IList<string> names)
+        {
+            return names.Count + (names.Count > 0 && names.Count < 5 ? " (" + string.Join(", ", names) + ")" : string.Empty);
         }
 
         private static DateTime RandomizedInitialRefreshUtc(string seriesId, DateTime startedUtc)
