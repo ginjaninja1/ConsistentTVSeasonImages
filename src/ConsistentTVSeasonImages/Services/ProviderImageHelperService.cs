@@ -303,7 +303,9 @@ namespace ConsistentTVSeasonImages.Services
                 var finalCache = new AvailabilityCache { Version = AvailabilityCacheVersion, CreatedUtc = DateTime.UtcNow, Entries = work.Opportunities.ToList(), SeriesIds = work.Opportunities.Where(x => x.Poster || x.Banner).Select(x => x.SeriesId).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
                 WriteJsonAtomically(availabilityPath, finalCache);
                 if (fileSystem.FileExists(availabilityWorkPath)) fileSystem.DeleteFile(availabilityWorkPath);
-                CreateRunActivity("Consistent Season Images availability cache completed", FormatAvailabilityOverview(work.Opportunities), LogSeverity.Info);
+                var overview = FormatAvailabilityOverview(work.Opportunities);
+                logger.Info("Availability dashboard alert text. Text={0}", overview);
+                CreateRunActivity("Consistent Season Images availability cache completed", overview, LogSeverity.Info);
                 logger.Info("Availability cache build completed. Shows={0}, AvailableShows={1}, PosterShows={2}, BannerShows={3}", series.Length, finalCache.SeriesIds.Count, posterShows, bannerShows);
             }
             catch (OperationCanceledException) { CreateRunActivity("Consistent Season Images availability cache cancelled", "The resumable checkpoint was retained.", LogSeverity.Info); throw; }
@@ -315,10 +317,8 @@ namespace ConsistentTVSeasonImages.Services
         {
             var showPosters = new List<string>(); var showThumbs = new List<string>(); var showBanners = new List<string>(); var showBackdrops = new List<string>();
             var seasonPosters = new List<string>(); var seasonBanners = new List<string>();
-            var ignored = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
             foreach (var opportunity in opportunities)
             {
-                if (ignored.Contains(opportunity.SeriesId)) continue;
                 var seriesItem = library.GetItemById(opportunity.SeriesId) as Series;
                 if (seriesItem == null) continue;
                 if (opportunity.SeriesPoster && !seriesItem.HasImage(ImageType.Primary, 0)) showPosters.Add(opportunity.SeriesName);
@@ -333,9 +333,10 @@ namespace ConsistentTVSeasonImages.Services
             Action<string, IList<string>> addGroup = (label, names) =>
             {
                 if (names.Count == 0) return;
-                var sample = string.Join(", ", names.Distinct(StringComparer.OrdinalIgnoreCase).Take(5));
-                if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 5) sample += ", …";
-                groups.Add(names.Distinct(StringComparer.OrdinalIgnoreCase).Count() + " " + label + " (" + sample + ")");
+                var distinctNames = names.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                var group = distinctNames.Length + " " + label;
+                if (distinctNames.Length < 5) group += " (" + string.Join(", ", distinctNames) + ")";
+                groups.Add(group);
             };
             addGroup("Show poster", showPosters); addGroup("Show thumb", showThumbs); addGroup("Show banner", showBanners); addGroup("Show backdrop", showBackdrops);
             addGroup("Season poster", seasonPosters); addGroup("Season banner", seasonBanners);

@@ -103,7 +103,7 @@
 </style>
 <div is="emby-scroller" data-horizontal="false" data-forcescrollbar="true" class="viewScroller scrollFrameY flex flex-grow">
 <div class="scrollSlider flex-grow padded-left padded-left-page padded-right padded-top-page padded-bottom-page content">
-<div class="ctsi-tabs"><button type="button" id="ctsiArtworkTab" class="raised button-submit">Artwork</button><button type="button" id="ctsiSettingsTab" class="raised">Notifications</button></div>
+<div class="ctsi-tabs"><button type="button" id="ctsiArtworkTab" class="raised ctsi-tab-selected" aria-selected="true">Artwork</button><button type="button" id="ctsiSettingsTab" class="raised" aria-selected="false">Notifications</button></div>
 <div id="ctsiArtworkPanel">
 <div class="ctsi-toolbar">
 <label class="ctsi-manage"><span>Manage</span><select is="emby-select" id="ctsiLevel"><option value="season">Seasons</option><option value="series">Series</option></select></label>
@@ -113,5 +113,5 @@
 </div>
 <div id="ctsiStatus" class="ctsi-status" role="status" aria-live="polite"></div><div id="ctsiWork" class="ctsi-work"></div>
 </div>
-<div id="ctsiSettingsPanel" hidden><h2>Notifications</h2><p>Choose which newly available season and series images trigger admin notifications.</p><label title="Availability scan runs every 30 days">Season images available<select is="emby-select" id="ctsiNotifyAvailable" multiple data-empty-is-all="false"><option value="Posters">Season posters</option><option value="Banners">Season banners</option></select></label><label>Series images available<select is="emby-select" id="ctsiNotifySeriesAvailable" multiple data-empty-is-all="false"><option value="Posters">Series posters</option><option value="Thumbs">Series thumbs</option><option value="Banners">Series banners</option><option value="Backdrops">Series backdrops</option></select></label><p id="ctsiNotificationScope">Notifications go to active administrator sessions when the availability task runs.</p></div>
+<div id="ctsiSettingsPanel" hidden><h2>Notifications</h2><p>Choose which newly available show and season images trigger admin notifications.</p><label>Show images available<select is="emby-select" id="ctsiNotifySeriesAvailable" multiple data-empty-is-all="false"><option value="Posters">Show posters</option><option value="Thumbs">Show thumbs</option><option value="Banners">Show banners</option><option value="Backdrops">Show backdrops</option></select></label><label title="Availability scan runs every 30 days">Season images available<select is="emby-select" id="ctsiNotifyAvailable" multiple data-empty-is-all="false"><option value="Posters">Season posters</option><option value="Banners">Season banners</option></select></label><p id="ctsiNotificationScope">Notifications go to active administrator sessions when the availability task runs.</p></div>
 </div></div></div>
