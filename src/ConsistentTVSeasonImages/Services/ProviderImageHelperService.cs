@@ -74,7 +74,7 @@ namespace ConsistentTVSeasonImages.Services
     public sealed class AvailabilityStatus { public bool Ready { get; set; } public bool Building { get; set; } public double Progress { get; set; } public int AvailableShows { get; set; } public int AvailablePosterShows { get; set; } public int AvailableBannerShows { get; set; } public int AvailableSeriesPosterShows { get; set; } public int AvailableSeriesThumbShows { get; set; } public int AvailableSeriesBannerShows { get; set; } public int AvailableSeriesBackdropShows { get; set; } public DateTime? CreatedUtc { get; set; } }
     public sealed class SettingsResult { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public string ArtworkLayoutSeason { get; set; } public string ArtworkLayoutSeries { get; set; } public int AvailabilityCacheDays { get; set; } }
     public sealed class AvailabilityCache { public int Version { get; set; } public DateTime CreatedUtc { get; set; } public List<string> SeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Entries { get; set; } = new List<AvailabilityOpportunity>(); }
-    public sealed class AvailabilitySeason { public string SeasonId { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } }
+    public sealed class AvailabilitySeason { public string SeasonId { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public bool MissingPoster { get; set; } public bool MissingBanner { get; set; } }
     public sealed class AvailabilityOpportunity { public string SeriesId { get; set; } public string SeriesName { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public bool SeriesPoster { get; set; } public bool SeriesThumb { get; set; } public bool SeriesBanner { get; set; } public bool SeriesBackdrop { get; set; } public DateTime NextRefreshUtc { get; set; } public List<AvailabilitySeason> Seasons { get; set; } = new List<AvailabilitySeason>(); }
     public sealed class AvailabilityWork { public int CacheVersion { get; set; } public DateTime StartedUtc { get; set; } public List<string> CompletedSeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Opportunities { get; set; } = new List<AvailabilityOpportunity>(); }
     public sealed class ProviderImageCacheEntry { public DateTime CreatedUtc { get; set; } public List<CachedRemoteImage> Images { get; set; } }
@@ -94,8 +94,8 @@ namespace ConsistentTVSeasonImages.Services
         private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan ProviderMinimumInterval = TimeSpan.FromMilliseconds(350);
         private const int MaximumProviderAttempts = 3;
-        private const int AvailabilityCacheVersion = 5;
-        private const int PreviousAvailabilityCacheVersion = 4;
+        private const int AvailabilityCacheVersion = 6;
+        private const int PreviousAvailabilityCacheVersion = 5;
         private readonly ILibraryManager library; private readonly IProviderManager providers; private readonly IFileSystem fileSystem; private readonly IImageProcessor imageProcessor; private readonly IServerConfigurationManager configuration; private readonly IJsonSerializer json; private readonly ILogger logger; private readonly IUserManager users; private readonly ISessionManager sessions; private readonly IActivityManager activities; private readonly string cachePath; private readonly string availabilityPath; private readonly string availabilityWorkPath;
         public ProviderImageHelperService(ILibraryManager library, IProviderManager providers, IFileSystem fileSystem, IImageProcessor imageProcessor, IServerConfigurationManager configuration, IApplicationPaths applicationPaths, IJsonSerializer json, ILogManager logs, IUserManager users, ISessionManager sessions, IActivityManager activities)
         { this.library = library; this.providers = providers; this.fileSystem = fileSystem; this.imageProcessor = imageProcessor; this.configuration = configuration; this.json = json; this.users = users; this.sessions = sessions; this.activities = activities; cachePath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "provider-images"); availabilityPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability.json"); availabilityWorkPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability-work.json"); logger = Plugin.Logger ?? logs.GetLogger("Consistent TV Season Images"); }
@@ -118,7 +118,7 @@ namespace ConsistentTVSeasonImages.Services
                     var ignoredSeriesIds = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
                     var availability = LoadAvailability();
                     var availabilityById = availability != null && availability.Version == AvailabilityCacheVersion ? availability.Entries.ToDictionary(x => x.SeriesId, StringComparer.OrdinalIgnoreCase) : new Dictionary<string, AvailabilityOpportunity>(StringComparer.OrdinalIgnoreCase);
-                    var matchingSeries = candidates.Select(s => { var result = CreateShowResult(s, null, false); AvailabilityOpportunity opportunity; availabilityById.TryGetValue(result.Id, out opportunity); result.AvailablePoster = opportunity != null && opportunity.SeriesPoster; result.AvailableBanner = opportunity != null && opportunity.SeriesBanner; result.AvailableThumb = opportunity != null && opportunity.SeriesThumb; result.AvailableBackdrop = opportunity != null && opportunity.SeriesBackdrop; return result; })
+                    var matchingSeries = candidates.Select(s => { var result = CreateShowResult(s, null, false); AvailabilityOpportunity opportunity; availabilityById.TryGetValue(result.Id, out opportunity); var live = GetLiveAvailability(opportunity, null); result.AvailablePoster = live.SeriesPoster && !result.HasSeriesPoster; result.AvailableBanner = live.SeriesBanner && !result.HasSeriesBanner; result.AvailableThumb = live.SeriesThumb && !result.HasSeriesThumb; result.AvailableBackdrop = live.SeriesBackdrop && !result.HasSeriesBackdrop; return result; })
                         .Where(s => filter == "ignored" ? ignoredSeriesIds.Contains(s.Id) : !ignoredSeriesIds.Contains(s.Id) && (filter == "all" || filter == "missingposter" && !s.HasSeriesPoster || filter == "availableposter" && !s.HasSeriesPoster && s.AvailablePoster || filter == "missingthumb" && !s.HasSeriesThumb || filter == "availablethumb" && !s.HasSeriesThumb && s.AvailableThumb || filter == "missingbanner" && !s.HasSeriesBanner || filter == "availablebanner" && !s.HasSeriesBanner && s.AvailableBanner || filter == "missingbackdrop" && !s.HasSeriesBackdrop || filter == "availablebackdrop" && !s.HasSeriesBackdrop && s.AvailableBackdrop))
                         .OrderBy(s => s.Name).ToList();
                     return new DiscoverResult { Items = matchingSeries.Skip(startIndex).Take(limit).ToList(), TotalRecordCount = matchingSeries.Count, StartIndex = startIndex, Limit = limit };
@@ -159,8 +159,9 @@ namespace ConsistentTVSeasonImages.Services
             var live = liveEntries.Select(x => GetLiveAvailability(x, seasons[x.SeriesId].ToArray())).ToArray();
             var posterOnly = live.Count(x => x.Poster && !x.Banner); var bannerOnly = live.Count(x => x.Banner && !x.Poster); var both = live.Count(x => x.Poster && x.Banner);
             var posterTotal = posterOnly + both; var bannerTotal = bannerOnly + both; var either = posterOnly + bannerOnly + both;
-            logger.Info("Availability cache counts. PosterOnly={0}, BannerOnly={1}, Both={2}, PosterTotal={3}, BannerTotal={4}, Either={5}, CachedShows={6}", posterOnly, bannerOnly, both, posterTotal, bannerTotal, either, entries.Count);
-            lock (AvailabilitySync) return new AvailabilityStatus { Ready = cache != null && cache.Version == AvailabilityCacheVersion, Building = availabilityBuilding, Progress = availabilityProgress, AvailableShows = either, AvailablePosterShows = live.Count(x => x.Poster), AvailableBannerShows = live.Count(x => x.Banner), AvailableSeriesPosterShows = liveEntries.Count(x => x.SeriesPoster), AvailableSeriesThumbShows = liveEntries.Count(x => x.SeriesThumb), AvailableSeriesBannerShows = liveEntries.Count(x => x.SeriesBanner), AvailableSeriesBackdropShows = liveEntries.Count(x => x.SeriesBackdrop), CreatedUtc = cache?.CreatedUtc };
+            var seasonPosterCount = liveEntries.Sum(x => x.Seasons == null ? 0 : x.Seasons.Count(a => a.Poster && a.MissingPoster)); var seasonBannerCount = liveEntries.Sum(x => x.Seasons == null ? 0 : x.Seasons.Count(a => a.Banner && a.MissingBanner));
+            logger.Info("Availability cache counts. PosterOnly={0}, BannerOnly={1}, Both={2}, PosterTotal={3}, BannerTotal={4}, Either={5}, SeasonMissingPoster={6}, SeasonMissingBanner={7}, CachedShows={8}", posterOnly, bannerOnly, both, posterTotal, bannerTotal, either, seasonPosterCount, seasonBannerCount, entries.Count);
+            lock (AvailabilitySync) return new AvailabilityStatus { Ready = cache != null && cache.Version == AvailabilityCacheVersion, Building = availabilityBuilding, Progress = availabilityProgress, AvailableShows = either, AvailablePosterShows = seasonPosterCount, AvailableBannerShows = seasonBannerCount, AvailableSeriesPosterShows = liveEntries.Count(x => x.SeriesPoster), AvailableSeriesThumbShows = liveEntries.Count(x => x.SeriesThumb), AvailableSeriesBannerShows = liveEntries.Count(x => x.SeriesBanner), AvailableSeriesBackdropShows = liveEntries.Count(x => x.SeriesBackdrop), CreatedUtc = cache?.CreatedUtc };
         }
         public object Get(SettingsRequest request) { if (!Plugin.Instance.Configuration.SettingsInitialized) { Plugin.Instance.Configuration.NotifyWhenAvailable = Plugin.Instance.Configuration.NotifyWhenAvailable ?? string.Empty; Plugin.Instance.Configuration.NotifySeriesWhenAvailable = Plugin.Instance.Configuration.NotifySeriesWhenAvailable ?? string.Empty; Plugin.Instance.Configuration.SettingsInitialized = true; Plugin.Instance.SaveConfiguration(); } return new SettingsResult { NotifyWhenAvailable = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable), NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable), ArtworkLayoutSeason = NormalizeLayout(Plugin.Instance.Configuration.ArtworkLayoutSeason, new[] { "poster", "banner" }, "poster,banner"), ArtworkLayoutSeries = NormalizeLayout(Plugin.Instance.Configuration.ArtworkLayoutSeries, new[] { "poster", "thumb", "banner", "backdrop" }, "poster,thumb,banner,backdrop"), AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays }; }
 
@@ -205,16 +206,18 @@ namespace ConsistentTVSeasonImages.Services
             fileSystem.MoveFile(temporary, path, true);
         }
 
-        private sealed class AvailabilityFlags { public bool Poster { get; set; } public bool Banner { get; set; } }
+    private sealed class AvailabilityFlags { public bool Poster { get; set; } public bool Banner { get; set; } public bool SeriesPoster { get; set; } public bool SeriesThumb { get; set; } public bool SeriesBanner { get; set; } public bool SeriesBackdrop { get; set; } }
         private static AvailabilityFlags GetLiveAvailability(AvailabilityOpportunity entry, IEnumerable<Season> seasons)
         {
-            var result = new AvailabilityFlags(); if (entry?.Seasons == null || seasons == null) return result;
+            var result = new AvailabilityFlags(); if (entry == null) return result;
+            if (seasons == null) { result.SeriesPoster = entry.SeriesPoster; result.SeriesThumb = entry.SeriesThumb; result.SeriesBanner = entry.SeriesBanner; result.SeriesBackdrop = entry.SeriesBackdrop; return result; }
+            if (entry.Seasons == null) return result;
             var cached = entry.Seasons.ToDictionary(x => x.SeasonId, StringComparer.OrdinalIgnoreCase);
             foreach (var season in seasons)
             {
                 AvailabilitySeason inventory; if (!cached.TryGetValue(season.GetClientId(), out inventory)) continue;
-                result.Poster |= inventory.Poster && !season.HasImage(ImageType.Primary, 0);
-                result.Banner |= inventory.Banner && !season.HasImage(ImageType.Banner, 0);
+                result.Poster |= inventory.Poster && (inventory.MissingPoster || !season.HasImage(ImageType.Primary, 0));
+                result.Banner |= inventory.Banner && (inventory.MissingBanner || !season.HasImage(ImageType.Banner, 0));
             }
             return result;
         }
@@ -265,9 +268,9 @@ namespace ConsistentTVSeasonImages.Services
                             cancellationToken.ThrowIfCancellationRequested();
                             var remote = await GetRemoteImages(season, false, "availability", cancellationToken).ConfigureAwait(false);
                             if (remote.Diagnostics.Any(x => !x.UsedStaleCache && (x.Status == "Paused" || x.Status == "RateLimited" || x.Status == "TimedOut" || x.Status == "Unavailable" || x.Status == "RateLimitSuspected"))) throw new IOException("A provider had a transient failure; this show will be retried.");
-                            var seasonPoster = remote.Images.Any(x => x.Type == ImageType.Primary); var seasonBanner = remote.Images.Any(x => x.Type == ImageType.Banner);
+                            var seasonPoster = remote.Images.Any(x => x.Type == ImageType.Primary); var seasonBanner = remote.Images.Any(x => x.Type == ImageType.Banner); var missingPoster = !season.HasImage(ImageType.Primary, 0); var missingBanner = !season.HasImage(ImageType.Banner, 0);
                             posterAvailable |= seasonPoster; bannerAvailable |= seasonBanner;
-                            seasonInventory.Add(new AvailabilitySeason { SeasonId = season.GetClientId(), Poster = seasonPoster, Banner = seasonBanner });
+                            seasonInventory.Add(new AvailabilitySeason { SeasonId = season.GetClientId(), Poster = seasonPoster, Banner = seasonBanner, MissingPoster = missingPoster, MissingBanner = missingBanner });
                         }
                         work.Opportunities.RemoveAll(x => string.Equals(x.SeriesId, id, StringComparison.OrdinalIgnoreCase));
                         var nextRefresh = RandomizedRefreshUtc(id, DateTime.UtcNow);
