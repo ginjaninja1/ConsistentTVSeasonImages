@@ -54,7 +54,7 @@ namespace ConsistentTVSeasonImages.Services
     public sealed class IgnoreRequest : IReturn<IgnoreResult> { public string SeriesId { get; set; } public bool Ignored { get; set; } }
     [Route("/ProviderImageHelper/Availability", "GET")]
     [Authenticated(Roles = "admin")]
-    public sealed class AvailabilityRequest : IReturn<AvailabilityStatus> { }
+    public sealed class AvailabilityRequest : IReturn<AvailabilityStatus> { public bool RefreshLiveState { get; set; } }
     [Route("/ProviderImageHelper/Settings", "GET")]
     [Route("/ProviderImageHelper/Settings", "POST")]
     [Authenticated(Roles = "admin")]
@@ -71,11 +71,13 @@ namespace ConsistentTVSeasonImages.Services
     public sealed class ApplyResult { public bool Success { get; set; } public string SeasonId { get; set; } public string ImageType { get; set; } }
     public sealed class ClearCacheResult { public bool Success { get; set; } public int FilesRemoved { get; set; } }
     public sealed class IgnoreResult { public bool Success { get; set; } public bool Ignored { get; set; } }
-    public sealed class AvailabilityStatus { public bool Ready { get; set; } public bool Building { get; set; } public double Progress { get; set; } public int AvailableShows { get; set; } public int AvailablePosterShows { get; set; } public int AvailableBannerShows { get; set; } public int AvailableSeriesPosterShows { get; set; } public int AvailableSeriesThumbShows { get; set; } public int AvailableSeriesBannerShows { get; set; } public int AvailableSeriesBackdropShows { get; set; } public DateTime? CreatedUtc { get; set; } }
+    public sealed class AvailabilityStatus { public double LiveStateElapsedMs { get; set; } public DateTime? LiveStateCapturedUtc { get; set; } public bool Ready { get; set; } public bool Building { get; set; } public double Progress { get; set; } public int AvailableShows { get; set; } public int AvailablePosterShows { get; set; } public int AvailableBannerShows { get; set; } public int AvailableSeriesPosterShows { get; set; } public int AvailableSeriesThumbShows { get; set; } public int AvailableSeriesBannerShows { get; set; } public int AvailableSeriesBackdropShows { get; set; } public DateTime? CreatedUtc { get; set; } }
     public sealed class SettingsResult { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public string ArtworkLayoutSeason { get; set; } public string ArtworkLayoutSeries { get; set; } public int AvailabilityCacheDays { get; set; } }
     public sealed class AvailabilityCache { public int Version { get; set; } public DateTime CreatedUtc { get; set; } public List<string> SeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Entries { get; set; } = new List<AvailabilityOpportunity>(); }
     public sealed class AvailabilitySeason { public string SeasonId { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public bool MissingPoster { get; set; } public bool MissingBanner { get; set; } }
     public sealed class AvailabilityOpportunity { public string SeriesId { get; set; } public string SeriesName { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public bool SeriesPoster { get; set; } public bool SeriesThumb { get; set; } public bool SeriesBanner { get; set; } public bool SeriesBackdrop { get; set; } public DateTime NextRefreshUtc { get; set; } public List<AvailabilitySeason> Seasons { get; set; } = new List<AvailabilitySeason>(); }
+    public sealed class LiveStateSnapshot { public DateTime CapturedUtc { get; set; } public double ElapsedMs { get; set; } public Dictionary<string, LiveShowState> Shows { get; set; } = new Dictionary<string, LiveShowState>(StringComparer.OrdinalIgnoreCase); }
+    public sealed class LiveShowState { public bool Ignored { get; set; } public bool MissingPoster { get; set; } public bool MissingBanner { get; set; } public bool MissingThumb { get; set; } public bool MissingBackdrop { get; set; } public bool MissingSeasonPoster { get; set; } public bool MissingSeasonBanner { get; set; } public HashSet<string> MissingSeasonPosterIds { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase); public HashSet<string> MissingSeasonBannerIds { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase); }
     public sealed class AvailabilityWork { public int CacheVersion { get; set; } public DateTime StartedUtc { get; set; } public List<string> CompletedSeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Opportunities { get; set; } = new List<AvailabilityOpportunity>(); }
     public sealed class ProviderImageCacheEntry { public DateTime CreatedUtc { get; set; } public List<CachedRemoteImage> Images { get; set; } }
     public sealed class CachedRemoteImage { public string ProviderName { get; set; } public string Url { get; set; } public string ThumbnailUrl { get; set; } public int? Height { get; set; } public int? Width { get; set; } public string Language { get; set; } public string DisplayLanguage { get; set; } public ImageType Type { get; set; } }
@@ -89,6 +91,9 @@ namespace ConsistentTVSeasonImages.Services
         private static readonly object AvailabilitySync = new object();
         private static bool availabilityBuilding;
         private static double availabilityProgress;
+        private static readonly object LiveStateSync = new object();
+        private static readonly TimeSpan LiveStateRefreshInterval = TimeSpan.FromSeconds(15);
+        private static LiveStateSnapshot liveStateSnapshot;
         private static readonly SemaphoreSlim CacheLock = new SemaphoreSlim(1, 1);
         private static readonly ConcurrentDictionary<string, ProviderGate> ProviderGates = new ConcurrentDictionary<string, ProviderGate>(StringComparer.OrdinalIgnoreCase);
         private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(30);
@@ -102,67 +107,57 @@ namespace ConsistentTVSeasonImages.Services
 
         public object Get(DiscoverRequest request)
         {
-            var filter = (request.Filter ?? "all").ToLowerInvariant(); var search = request.Search ?? string.Empty;
-            var startIndex = Math.Max(0, request.StartIndex ?? 0); var limit = Math.Max(1, Math.Min(100, request.Limit ?? 50));
-            var level = string.Equals(request.Level, "series", StringComparison.OrdinalIgnoreCase) ? "series" : "season";
-            logger.Debug("Discover started. Level={0}, Filter={1}, AvailableType={2}, Search={3}, StartIndex={4}, Limit={5}", level, filter, request.AvailableType ?? "both", search, startIndex, limit);
+            var timer = Stopwatch.StartNew(); var filter = (request.Filter ?? "all").ToLowerInvariant(); var search = request.Search ?? string.Empty; var startIndex = Math.Max(0, request.StartIndex ?? 0); var limit = Math.Max(1, Math.Min(100, request.Limit ?? 50)); var level = string.Equals(request.Level, "series", StringComparison.OrdinalIgnoreCase) ? "series" : "season";
             try
             {
-                var queried = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Series).Name }, Recursive = true, IsVirtualItem = false, HasPath = true }).OfType<Series>().ToList();
-                var excluded = queried.Where(s => string.IsNullOrEmpty(s.Path) || !string.IsNullOrEmpty(s.ExternalId)).ToList();
-                foreach (var item in excluded) logger.Debug("Discover excluded non-library series. Name={0}, Id={1}, Path={2}, ExternalId={3}", item.Name, item.GetClientId(), item.Path ?? "(null)", item.ExternalId ?? "(null)");
-                var candidates = queried.Where(s => !string.IsNullOrEmpty(s.Path) && string.IsNullOrEmpty(s.ExternalId) && s.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-                ILookup<string, Season> seasonsBySeries = null;
-                if (level == "series")
+                var snapshot = GetLiveStateSnapshot(false); var availability = LoadAvailability(); var availabilityById = availability != null && availability.Version == AvailabilityCacheVersion ? availability.Entries.ToDictionary(x => x.SeriesId, StringComparer.OrdinalIgnoreCase) : new Dictionary<string, AvailabilityOpportunity>(StringComparer.OrdinalIgnoreCase);
+                var series = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Series).Name }, Recursive = true, IsVirtualItem = false, HasPath = true }).OfType<Series>();
+                var seasonsBySeries = level == "season" ? library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Season).Name }, Recursive = true }).OfType<Season>().ToLookup(x => x.SeriesId.ToString(CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase) : null;
+                var results = series.Where(s => !string.IsNullOrEmpty(s.Path) && string.IsNullOrEmpty(s.ExternalId) && s.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).Select(s =>
                 {
-                    var ignoredSeriesIds = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
-                    var availability = LoadAvailability();
-                    var availabilityById = availability != null && availability.Version == AvailabilityCacheVersion ? availability.Entries.ToDictionary(x => x.SeriesId, StringComparer.OrdinalIgnoreCase) : new Dictionary<string, AvailabilityOpportunity>(StringComparer.OrdinalIgnoreCase);
-                    var matchingSeries = candidates.Select(s => { var result = CreateShowResult(s, null, false); AvailabilityOpportunity opportunity; availabilityById.TryGetValue(result.Id, out opportunity); var live = GetLiveAvailability(opportunity, null); result.AvailablePoster = live.SeriesPoster && !result.HasSeriesPoster; result.AvailableBanner = live.SeriesBanner && !result.HasSeriesBanner; result.AvailableThumb = live.SeriesThumb && !result.HasSeriesThumb; result.AvailableBackdrop = live.SeriesBackdrop && !result.HasSeriesBackdrop; return result; })
-                        .Where(s => filter == "ignored" ? ignoredSeriesIds.Contains(s.Id) : !ignoredSeriesIds.Contains(s.Id) && (filter == "all" || filter == "missingposter" && !s.HasSeriesPoster || filter == "availableposter" && !s.HasSeriesPoster && s.AvailablePoster || filter == "missingthumb" && !s.HasSeriesThumb || filter == "availablethumb" && !s.HasSeriesThumb && s.AvailableThumb || filter == "missingbanner" && !s.HasSeriesBanner || filter == "availablebanner" && !s.HasSeriesBanner && s.AvailableBanner || filter == "missingbackdrop" && !s.HasSeriesBackdrop || filter == "availablebackdrop" && !s.HasSeriesBackdrop && s.AvailableBackdrop))
-                        .OrderBy(s => s.Name).ToList();
-                    return new DiscoverResult { Items = matchingSeries.Skip(startIndex).Take(limit).ToList(), TotalRecordCount = matchingSeries.Count, StartIndex = startIndex, Limit = limit };
-                }
-                if (level == "season" && filter != "all" && filter != "ignored" && filter != "availableposter" && filter != "availablebanner")
-                {
-                    seasonsBySeries = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Season).Name }, Recursive = true }).OfType<Season>()
-                        .ToLookup(x => x.SeriesId.ToString(CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
-                }
-                var ignored = new HashSet<string>((Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0]), StringComparer.OrdinalIgnoreCase);
-                var available = LoadAvailability();
-                var availableTypes = new HashSet<string>((request.AvailableType ?? "poster,banner").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
-                var availableEntries = available != null && available.Version == AvailabilityCacheVersion ? available.Entries.ToDictionary(x => x.SeriesId, StringComparer.OrdinalIgnoreCase) : new Dictionary<string, AvailabilityOpportunity>(StringComparer.OrdinalIgnoreCase);
-                var matching = candidates.Select(s => { var showSeasons = seasonsBySeries == null ? null : seasonsBySeries[s.InternalId.ToString(CultureInfo.InvariantCulture)].ToArray(); var x = CreateShowResult(s, showSeasons, false); x.Ignored = ignored.Contains(x.Id); AvailabilityOpportunity entry; availableEntries.TryGetValue(x.Id, out entry); var live = GetLiveAvailability(entry, showSeasons); x.AvailablePoster = live.Poster; x.AvailableBanner = live.Banner; x.Available = (availableTypes.Contains("poster") && x.AvailablePoster) || (availableTypes.Contains("banner") && x.AvailableBanner); return x; })
-                    .Where(s => filter == "ignored" ? s.Ignored : !s.Ignored && (filter == "all"
-                        || filter == "availableposter" && s.AvailablePoster
-                        || filter == "availablebanner" && s.AvailableBanner
-                        || filter == "missingposter" && s.MissingPoster
-                        || filter == "missingbanner" && s.MissingBanner))
-                    .OrderBy(s => s.Name).ToList();
-                var items = matching.Skip(startIndex).Take(limit).ToList();
-                logger.Info("Discover filter members. Level={0}, Filter={1}, Total={2}, StartIndex={3}, Returned={4}, First10={5}", level, filter, matching.Count, startIndex, items.Count, string.Join(" | ", items.Take(10).Select(x => x.Name)));
-                if (filter == "availableposter" || filter == "availablebanner")
-                {
-                    logger.Info("Available discovery evaluated. RequestedType={0}, MatchedShows={1}, ReturnedShows={2}", string.Join(",", availableTypes), matching.Count, items.Count);
-                }
-                logger.Debug("Discover completed. Queried={0}, Excluded={1}, Matched={2}, Returned={3}, StartIndex={4}", queried.Count, excluded.Count, matching.Count, items.Count, startIndex);
-                return new DiscoverResult { Items = items, TotalRecordCount = matching.Count, StartIndex = startIndex, Limit = limit };
+                    LiveShowState live; if (!snapshot.Shows.TryGetValue(s.GetClientId(), out live)) live = BuildLiveShowState(s, snapshot.Shows);
+                    AvailabilityOpportunity opportunity; availabilityById.TryGetValue(s.GetClientId(), out opportunity); var providers = GetLiveAvailability(opportunity, level == "series" ? null : seasonsBySeries[s.InternalId.ToString(CultureInfo.InvariantCulture)]);
+                    var result = CreateShowResult(s, null, false); result.Ignored = live.Ignored; result.MissingPoster = level == "series" ? live.MissingPoster : live.MissingSeasonPoster; result.MissingBanner = level == "series" ? live.MissingBanner : live.MissingSeasonBanner; result.HasSeriesPoster = !live.MissingPoster; result.HasSeriesThumb = !live.MissingThumb; result.HasSeriesBanner = !live.MissingBanner; result.HasSeriesBackdrop = !live.MissingBackdrop;
+                    result.AvailablePoster = level == "series" ? providers.SeriesPoster && live.MissingPoster : providers.Poster && opportunity != null && opportunity.Seasons != null && opportunity.Seasons.Any(a => a.Poster && live.MissingSeasonPosterIds.Contains(a.SeasonId)); result.AvailableBanner = level == "series" ? providers.SeriesBanner && live.MissingBanner : providers.Banner && opportunity != null && opportunity.Seasons != null && opportunity.Seasons.Any(a => a.Banner && live.MissingSeasonBannerIds.Contains(a.SeasonId)); result.AvailableThumb = providers.SeriesThumb && live.MissingThumb; result.AvailableBackdrop = providers.SeriesBackdrop && live.MissingBackdrop; return result;
+                }).Where(s => filter == "ignored" ? s.Ignored : !s.Ignored && (filter == "all" || filter == "missingposter" && s.MissingPoster || filter == "availableposter" && s.AvailablePoster || filter == "missingbanner" && s.MissingBanner || filter == "availablebanner" && s.AvailableBanner || level == "series" && (filter == "missingthumb" && !s.HasSeriesThumb || filter == "availablethumb" && s.AvailableThumb || filter == "missingbackdrop" && !s.HasSeriesBackdrop || filter == "availablebackdrop" && s.AvailableBackdrop))).OrderBy(s => s.Name).ToList();
+                var items = results.Skip(startIndex).Take(limit).ToList(); logger.Info("Discover filter members. Level={0}, Filter={1}, Total={2}, StartIndex={3}, Returned={4}, First10={5}, ElapsedMs={6}", level, filter, results.Count, startIndex, items.Count, string.Join(" | ", items.Take(10).Select(x => x.Name)), timer.ElapsedMilliseconds); return new DiscoverResult { Items = items, TotalRecordCount = results.Count, StartIndex = startIndex, Limit = limit };
             }
             catch (Exception ex) { logger.ErrorException("Discover failed. Filter={0}, Search={1}", ex, filter, search); throw; }
         }
+        private LiveShowState BuildLiveShowState(Series series, Dictionary<string, LiveShowState> all)
+        {
+            var seasons = GetSeasons(series);
+            var ignored = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
+            var regular = seasons.Where(s => s.IndexNumber.HasValue && s.IndexNumber.Value >= 1).ToArray();
+            return new LiveShowState { Ignored = ignored.Contains(series.GetClientId()), MissingPoster = !series.HasImage(ImageType.Primary, 0), MissingThumb = !series.HasImage(ImageType.Thumb, 0), MissingBanner = !series.HasImage(ImageType.Banner, 0), MissingBackdrop = !Enumerable.Range(0, 20).Any(i => series.HasImage(ImageType.Backdrop, i)), MissingSeasonPoster = regular.Any(s => !s.HasImage(ImageType.Primary, 0)), MissingSeasonBanner = regular.Any(s => !s.HasImage(ImageType.Banner, 0)) };
+        }
 
+        private LiveStateSnapshot GetLiveStateSnapshot(bool forceRefresh)
+        {
+            lock (LiveStateSync)
+            {
+                if (!forceRefresh && liveStateSnapshot != null && DateTime.UtcNow - liveStateSnapshot.CapturedUtc < LiveStateRefreshInterval) return liveStateSnapshot;
+                var timer = Stopwatch.StartNew(); var snapshot = new LiveStateSnapshot();
+                var series = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Series).Name }, Recursive = true, IsVirtualItem = false, HasPath = true }).OfType<Series>().Where(s => !string.IsNullOrEmpty(s.Path) && string.IsNullOrEmpty(s.ExternalId)).ToArray();
+                var seasons = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Season).Name }, Recursive = true }).OfType<Season>().ToLookup(s => s.SeriesId.ToString(CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
+                var ignored = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
+                foreach (var show in series)
+                {
+                    var showSeasons = seasons[show.InternalId.ToString(CultureInfo.InvariantCulture)]; var regular = showSeasons.Where(s => s.IndexNumber.HasValue && s.IndexNumber.Value >= 1).ToArray();
+                    var state = new LiveShowState { Ignored = ignored.Contains(show.GetClientId()), MissingPoster = !show.HasImage(ImageType.Primary, 0), MissingThumb = !show.HasImage(ImageType.Thumb, 0), MissingBanner = !show.HasImage(ImageType.Banner, 0), MissingBackdrop = !Enumerable.Range(0, 20).Any(i => show.HasImage(ImageType.Backdrop, i)) }; foreach (var season in showSeasons) { if (!season.HasImage(ImageType.Primary, 0)) state.MissingSeasonPosterIds.Add(season.GetClientId()); if (!season.HasImage(ImageType.Banner, 0)) state.MissingSeasonBannerIds.Add(season.GetClientId()); } state.MissingSeasonPoster = state.MissingSeasonPosterIds.Count > 0; state.MissingSeasonBanner = state.MissingSeasonBannerIds.Count > 0; snapshot.Shows[show.GetClientId()] = state;
+                }
+                timer.Stop(); snapshot.ElapsedMs = timer.Elapsed.TotalMilliseconds; snapshot.CapturedUtc = DateTime.UtcNow; liveStateSnapshot = snapshot;
+                logger.Info("Live Emby state snapshot refreshed. Shows={0}, Seasons={1}, ElapsedMs={2:0.0}, CapturedUtc={3:O}", snapshot.Shows.Count, seasons.Sum(g => g.Count()), snapshot.ElapsedMs, snapshot.CapturedUtc);
+                return snapshot;
+            }
+        }
         public object Get(AvailabilityRequest request)
         {
-            var cache = LoadAvailability(); var entries = cache?.Entries ?? new List<AvailabilityOpportunity>();
-            var ignored = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
-            var seasons = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Season).Name }, Recursive = true }).OfType<Season>().ToLookup(x => x.SeriesId.ToString(CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
-            var liveEntries = cache != null && cache.Version == AvailabilityCacheVersion ? entries.Where(x => !ignored.Contains(x.SeriesId)).ToArray() : new AvailabilityOpportunity[0];
-            var live = liveEntries.Select(x => GetLiveAvailability(x, seasons[x.SeriesId].ToArray())).ToArray();
-            var posterOnly = live.Count(x => x.Poster && !x.Banner); var bannerOnly = live.Count(x => x.Banner && !x.Poster); var both = live.Count(x => x.Poster && x.Banner);
-            var posterTotal = posterOnly + both; var bannerTotal = bannerOnly + both; var either = posterOnly + bannerOnly + both;
-            var seasonPosterCount = liveEntries.Sum(x => x.Seasons == null ? 0 : x.Seasons.Count(a => a.Poster && a.MissingPoster)); var seasonBannerCount = liveEntries.Sum(x => x.Seasons == null ? 0 : x.Seasons.Count(a => a.Banner && a.MissingBanner));
-            logger.Info("Availability cache counts. PosterOnly={0}, BannerOnly={1}, Both={2}, PosterTotal={3}, BannerTotal={4}, Either={5}, SeasonMissingPoster={6}, SeasonMissingBanner={7}, CachedShows={8}", posterOnly, bannerOnly, both, posterTotal, bannerTotal, either, seasonPosterCount, seasonBannerCount, entries.Count);
-            lock (AvailabilitySync) return new AvailabilityStatus { Ready = cache != null && cache.Version == AvailabilityCacheVersion, Building = availabilityBuilding, Progress = availabilityProgress, AvailableShows = either, AvailablePosterShows = seasonPosterCount, AvailableBannerShows = seasonBannerCount, AvailableSeriesPosterShows = liveEntries.Count(x => x.SeriesPoster && !((library.GetItemById(x.SeriesId) as Series)?.HasImage(ImageType.Primary, 0) ?? false)), AvailableSeriesThumbShows = liveEntries.Count(x => x.SeriesThumb && !((library.GetItemById(x.SeriesId) as Series)?.HasImage(ImageType.Thumb, 0) ?? false)), AvailableSeriesBannerShows = liveEntries.Count(x => x.SeriesBanner && !((library.GetItemById(x.SeriesId) as Series)?.HasImage(ImageType.Banner, 0) ?? false)), AvailableSeriesBackdropShows = liveEntries.Count(x => x.SeriesBackdrop && !Enumerable.Range(0, 20).Any(n => (library.GetItemById(x.SeriesId) as Series)?.HasImage(ImageType.Backdrop, n) ?? false)), CreatedUtc = cache?.CreatedUtc };
+            var snapshot = GetLiveStateSnapshot(request.RefreshLiveState); var timer = Stopwatch.StartNew(); var cache = LoadAvailability(); var entries = cache?.Entries ?? new List<AvailabilityOpportunity>();
+            IEnumerable<AvailabilityOpportunity> liveEntries = cache != null && cache.Version == AvailabilityCacheVersion ? entries : Enumerable.Empty<AvailabilityOpportunity>(); var seasonPosterCount = 0; var seasonBannerCount = 0; var showPoster = 0; var showThumb = 0; var showBanner = 0; var showBackdrop = 0;
+            foreach (var entry in liveEntries) { LiveShowState live; if (!snapshot.Shows.TryGetValue(entry.SeriesId, out live) || live.Ignored) continue; if (entry.Seasons != null) { if (entry.Seasons.Any(a => a.Poster && live.MissingSeasonPosterIds.Contains(a.SeasonId))) seasonPosterCount++; if (entry.Seasons.Any(a => a.Banner && live.MissingSeasonBannerIds.Contains(a.SeasonId))) seasonBannerCount++; } if (entry.SeriesPoster && live.MissingPoster) showPoster++; if (entry.SeriesThumb && live.MissingThumb) showThumb++; if (entry.SeriesBanner && live.MissingBanner) showBanner++; if (entry.SeriesBackdrop && live.MissingBackdrop) showBackdrop++; }
+            timer.Stop(); var status = new AvailabilityStatus { LiveStateElapsedMs = snapshot.ElapsedMs, LiveStateCapturedUtc = snapshot.CapturedUtc, Ready = cache != null && cache.Version == AvailabilityCacheVersion, Building = availabilityBuilding, Progress = availabilityProgress, AvailableShows = seasonPosterCount + seasonBannerCount, AvailablePosterShows = seasonPosterCount, AvailableBannerShows = seasonBannerCount, AvailableSeriesPosterShows = showPoster, AvailableSeriesThumbShows = showThumb, AvailableSeriesBannerShows = showBanner, AvailableSeriesBackdropShows = showBackdrop, CreatedUtc = cache?.CreatedUtc };
+            logger.Info("Filter counts recalculated from shared live snapshot. ElapsedMs={0:0.0}, LiveSnapshotElapsedMs={1:0.0}, SnapshotUtc={2:O}, ProviderCacheReady={3}", timer.Elapsed.TotalMilliseconds, snapshot.ElapsedMs, snapshot.CapturedUtc, status.Ready); return status;
         }
         public object Get(SettingsRequest request) { if (!Plugin.Instance.Configuration.SettingsInitialized) { Plugin.Instance.Configuration.NotifyWhenAvailable = Plugin.Instance.Configuration.NotifyWhenAvailable ?? string.Empty; Plugin.Instance.Configuration.NotifySeriesWhenAvailable = Plugin.Instance.Configuration.NotifySeriesWhenAvailable ?? string.Empty; Plugin.Instance.Configuration.SettingsInitialized = true; Plugin.Instance.SaveConfiguration(); } return new SettingsResult { NotifyWhenAvailable = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable), NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable), ArtworkLayoutSeason = NormalizeLayout(Plugin.Instance.Configuration.ArtworkLayoutSeason, new[] { "poster", "banner" }, "poster,banner"), ArtworkLayoutSeries = NormalizeLayout(Plugin.Instance.Configuration.ArtworkLayoutSeries, new[] { "poster", "thumb", "banner", "backdrop" }, "poster,thumb,banner,backdrop"), AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays }; }
 
