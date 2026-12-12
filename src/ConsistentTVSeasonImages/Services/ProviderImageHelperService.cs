@@ -515,6 +515,7 @@ namespace ConsistentTVSeasonImages.Services
 
         public async Task<object> Post(ApplyRequest request)
         {
+            var applyTimer = Stopwatch.StartNew();
             logger.Debug("Apply started. SeasonId={0}, ImageType={1}, Url={2}, SourceItemId={3}", request.SeasonId, request.ImageType, request.ImageUrl ?? "(null)", request.SourceItemId ?? "(null)");
             try
             {
@@ -565,8 +566,13 @@ namespace ConsistentTVSeasonImages.Services
                     if (!Uri.TryCreate(source, UriKind.Absolute, out uri) || uri.Scheme != "https" && uri.Scheme != "http") throw new ArgumentException("A valid HTTP(S) image URL is required.");
                 }
 
+                var saveTimer = Stopwatch.StartNew();
                 await providers.SaveImage(item, library.GetLibraryOptions(item), source, type, type == ImageType.Backdrop ? request.ImageIndex : 0, new long[0], new DirectoryService(logger, fileSystem), true, CancellationToken.None).ConfigureAwait(false);
+                saveTimer.Stop();
+                logger.Debug("Apply image saved. Item={0}, Id={1}, ImageType={2}, SaveImageElapsedMs={3}", item.Name, item.GetClientId(), type, saveTimer.ElapsedMilliseconds);
                 item.UpdateToRepository(ItemUpdateType.ImageUpdate);
+                applyTimer.Stop();
+                logger.Info("Apply completed. Item={0}, Id={1}, ImageType={2}, ElapsedMs={3}, SaveImageElapsedMs={4}", item.Name, item.GetClientId(), type, applyTimer.ElapsedMilliseconds, saveTimer.ElapsedMilliseconds);
                 return new ApplyResult { Success = true, SeasonId = itemId, ImageType = request.ImageType };
             }
             catch (Exception ex) { logger.ErrorException("Apply failed. SeasonId={0}, ImageType={1}, Url={2}", ex, request.SeasonId, request.ImageUrl); throw; }
