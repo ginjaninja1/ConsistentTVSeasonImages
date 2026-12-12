@@ -311,7 +311,9 @@ namespace ConsistentTVSeasonImages.Services
                     catch (Exception ex) { failures.Add(id); logger.ErrorException("Availability cache show failed and will be retried. Show={0}, Id={1}", ex, series[i].Name, id); }
                 }
                 if (failures.Count > 0) throw new IOException("Availability scan retained its checkpoint but could not complete " + failures.Count + " show(s). They will be retried on the next run.");
-                var preference = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable); var seriesPreference = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable);
+                var rawPreference = Plugin.Instance.Configuration.NotifyWhenAvailable; var rawSeriesPreference = Plugin.Instance.Configuration.NotifySeriesWhenAvailable;
+                var preference = NormalizeNotificationPreference(rawPreference); var seriesPreference = NormalizeSeriesNotificationPreference(rawSeriesPreference);
+                logger.Debug("Availability notification settings read. NotifyWhenAvailableRaw={0}, NotifyWhenAvailable={1}, NotifySeriesWhenAvailableRaw={2}, NotifySeriesWhenAvailable={3}", rawPreference ?? "(null)", preference, rawSeriesPreference ?? "(null)", seriesPreference);
                 var ignoredIds = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
                 var posterNames = new List<string>(); var bannerNames = new List<string>();
                 foreach (var opportunity in work.Opportunities)
@@ -322,13 +324,13 @@ namespace ConsistentTVSeasonImages.Services
                     if (live.Poster && !ignoredIds.Contains(opportunity.SeriesId)) posterNames.Add(opportunity.SeriesName);
                     if (live.Banner && !ignoredIds.Contains(opportunity.SeriesId)) bannerNames.Add(opportunity.SeriesName);
                     if (ignoredIds.Contains(opportunity.SeriesId)) continue;
-                    if (live.Poster) { if (PreferenceContains(preference, "Posters")) await SendTransientAdminToast("Season poster images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Poster, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
-                    if (live.Banner) { if (PreferenceContains(preference, "Banners")) await SendTransientAdminToast("Season banner images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Banner, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
+                    if (live.Poster) { if (PreferenceContains(preference, "Posters")) await SendTransientAdminToast("Season", "Posters", preference, "Season poster images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Poster, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
+                    if (live.Banner) { if (PreferenceContains(preference, "Banners")) await SendTransientAdminToast("Season", "Banners", preference, "Season banner images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Banner, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
                     var seriesItem = library.GetItemById(opportunity.SeriesId) as Series;
-                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Posters")) && opportunity.SeriesPoster && !seriesItem.HasImage(ImageType.Primary, 0)) await SendTransientAdminToast("Series poster image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
-                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Thumbs")) && opportunity.SeriesThumb && !seriesItem.HasImage(ImageType.Thumb, 0)) await SendTransientAdminToast("Series thumb image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
-                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Banners")) && opportunity.SeriesBanner && !seriesItem.HasImage(ImageType.Banner, 0)) await SendTransientAdminToast("Series banner image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
-                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Backdrops")) && opportunity.SeriesBackdrop && !Enumerable.Range(0, 20).Any(n => seriesItem.HasImage(ImageType.Backdrop, n))) await SendTransientAdminToast("Series backdrop image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Posters")) && opportunity.SeriesPoster && !seriesItem.HasImage(ImageType.Primary, 0)) await SendTransientAdminToast("Series", "Posters", seriesPreference, "Series poster image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Thumbs")) && opportunity.SeriesThumb && !seriesItem.HasImage(ImageType.Thumb, 0)) await SendTransientAdminToast("Series", "Thumbs", seriesPreference, "Series thumb image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Banners")) && opportunity.SeriesBanner && !seriesItem.HasImage(ImageType.Banner, 0)) await SendTransientAdminToast("Series", "Banners", seriesPreference, "Series banner image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Backdrops")) && opportunity.SeriesBackdrop && !Enumerable.Range(0, 20).Any(n => seriesItem.HasImage(ImageType.Backdrop, n))) await SendTransientAdminToast("Series", "Backdrops", seriesPreference, "Series backdrop image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
                 }
                 var posterShows = posterNames.Count; var bannerShows = bannerNames.Count;
                 var finalCache = new AvailabilityCache { Version = AvailabilityCacheVersion, CreatedUtc = DateTime.UtcNow, Entries = work.Opportunities.ToList(), SeriesIds = work.Opportunities.Where(x => x.Poster || x.Banner).Select(x => x.SeriesId).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
@@ -426,8 +428,9 @@ namespace ConsistentTVSeasonImages.Services
                 .Where(x => x != null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             return string.Join(",", selected);
         }
-        private async Task SendTransientAdminToast(string text, CancellationToken cancellationToken)
+        private async Task SendTransientAdminToast(string scope, string imageType, string preference, string text, CancellationToken cancellationToken)
         {
+            logger.Debug("Transient admin notification firing. Scope={0}, ImageType={1}, PreferenceSetting={2}, PreferenceValue={3}, Header={4}, Text={5}, TimeoutMs={6}", scope, imageType, scope == "Season" ? "NotifyWhenAvailable" : "NotifySeriesWhenAvailable", preference, "Consistent Season Images", text, 3000);
             var administratorIds = new HashSet<long>(users.GetUserIdList(new UserQuery { IsAdministrator = true, IsDisabled = false }, cancellationToken));
             var targets = sessions.Sessions.Where(x => administratorIds.Contains(x.UserInternalId)).ToArray(); var delivered = 0;
             foreach (var session in targets)
@@ -435,6 +438,7 @@ namespace ConsistentTVSeasonImages.Services
                 try { await sessions.SendMessageCommand(null, session.Id, new MediaBrowser.Model.Session.MessageCommand { Header = "Consistent Season Images", Text = text, TimeoutMs = 3000 }, cancellationToken).ConfigureAwait(false); delivered++; }
                 catch (Exception ex) { logger.ErrorException("Transient admin notification failed. Session={0}, User={1}", ex, session.Id, session.UserName); }
             }
+            logger.Debug("Transient admin notification completed. Scope={0}, ImageType={1}, PreferenceSetting={2}, PreferenceValue={3}, ActiveAdminSessions={4}, Delivered={5}, Header={6}, Text={7}", scope, imageType, scope == "Season" ? "NotifyWhenAvailable" : "NotifySeriesWhenAvailable", preference, targets.Length, delivered, "Consistent Season Images", text);
             logger.Info("Transient admin notification fired. ActiveAdminSessions={0}, Delivered={1}, Text={2}", targets.Length, delivered, text);
         }
 
