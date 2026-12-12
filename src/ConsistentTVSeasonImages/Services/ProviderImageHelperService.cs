@@ -95,6 +95,7 @@ namespace ConsistentTVSeasonImages.Services
         private static readonly TimeSpan ProviderMinimumInterval = TimeSpan.FromMilliseconds(350);
         private const int MaximumProviderAttempts = 3;
         private const int AvailabilityCacheVersion = 5;
+        private const int PreviousAvailabilityCacheVersion = 4;
         private readonly ILibraryManager library; private readonly IProviderManager providers; private readonly IFileSystem fileSystem; private readonly IImageProcessor imageProcessor; private readonly IServerConfigurationManager configuration; private readonly IJsonSerializer json; private readonly ILogger logger; private readonly IUserManager users; private readonly ISessionManager sessions; private readonly IActivityManager activities; private readonly string cachePath; private readonly string availabilityPath; private readonly string availabilityWorkPath;
         public ProviderImageHelperService(ILibraryManager library, IProviderManager providers, IFileSystem fileSystem, IImageProcessor imageProcessor, IServerConfigurationManager configuration, IApplicationPaths applicationPaths, IJsonSerializer json, ILogManager logs, IUserManager users, ISessionManager sessions, IActivityManager activities)
         { this.library = library; this.providers = providers; this.fileSystem = fileSystem; this.imageProcessor = imageProcessor; this.configuration = configuration; this.json = json; this.users = users; this.sessions = sessions; this.activities = activities; cachePath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "provider-images"); availabilityPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability.json"); availabilityWorkPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability-work.json"); logger = Plugin.Logger ?? logs.GetLogger("Consistent TV Season Images"); }
@@ -230,11 +231,13 @@ namespace ConsistentTVSeasonImages.Services
                 if (work == null)
                 {
                     var hasCurrentCache = priorCache != null && priorCache.Version == AvailabilityCacheVersion;
+                    var canMigrateCache = priorCache != null && priorCache.Version == PreviousAvailabilityCacheVersion;
                     work = new AvailabilityWork { CacheVersion = AvailabilityCacheVersion, StartedUtc = DateTime.UtcNow };
-                    if (hasCurrentCache)
+                    if (hasCurrentCache || canMigrateCache)
                     {
-                        foreach (var entry in priorCache.Entries.Where(x => x.NextRefreshUtc > DateTime.UtcNow))
+                        foreach (var entry in priorCache.Entries.Where(x => canMigrateCache || x.NextRefreshUtc > DateTime.UtcNow))
                         {
+                            if (canMigrateCache) entry.NextRefreshUtc = RandomizedRefreshUtc(entry.SeriesId, priorCache.CreatedUtc);
                             work.CompletedSeriesIds.Add(entry.SeriesId); work.Opportunities.Add(entry);
                         }
                     }
@@ -254,13 +257,13 @@ namespace ConsistentTVSeasonImages.Services
                     try
                     {
                         var posterAvailable = false; var bannerAvailable = false; var seasonInventory = new List<AvailabilitySeason>();
-                        var seriesImages = await GetRemoteImages((BaseItem)series[i], true, "availability", cancellationToken).ConfigureAwait(false);
+                        var seriesImages = await GetRemoteImages((BaseItem)series[i], false, "availability", cancellationToken).ConfigureAwait(false);
                         if (seriesImages.Diagnostics.Any(x => !x.UsedStaleCache && (x.Status == "Paused" || x.Status == "RateLimited" || x.Status == "TimedOut" || x.Status == "Unavailable" || x.Status == "RateLimitSuspected"))) throw new IOException("A provider had a transient series artwork failure; this show will be retried.");
                         var seriesPoster = seriesImages.Images.Any(x => x.Type == ImageType.Primary); var seriesThumb = seriesImages.Images.Any(x => x.Type == ImageType.Thumb); var seriesBanner = seriesImages.Images.Any(x => x.Type == ImageType.Banner); var seriesBackdrop = seriesImages.Images.Any(x => x.Type == ImageType.Backdrop);
                         foreach (var season in GetSeasons(series[i]))
                         {
                             cancellationToken.ThrowIfCancellationRequested();
-                            var remote = await GetRemoteImages(season, true, "availability", cancellationToken).ConfigureAwait(false);
+                            var remote = await GetRemoteImages(season, false, "availability", cancellationToken).ConfigureAwait(false);
                             if (remote.Diagnostics.Any(x => !x.UsedStaleCache && (x.Status == "Paused" || x.Status == "RateLimited" || x.Status == "TimedOut" || x.Status == "Unavailable" || x.Status == "RateLimitSuspected"))) throw new IOException("A provider had a transient failure; this show will be retried.");
                             var seasonPoster = remote.Images.Any(x => x.Type == ImageType.Primary); var seasonBanner = remote.Images.Any(x => x.Type == ImageType.Banner);
                             posterAvailable |= seasonPoster; bannerAvailable |= seasonBanner;
