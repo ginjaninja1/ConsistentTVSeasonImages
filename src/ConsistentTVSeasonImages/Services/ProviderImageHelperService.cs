@@ -58,7 +58,7 @@ namespace ConsistentTVSeasonImages.Services
     [Route("/ProviderImageHelper/Settings", "GET")]
     [Route("/ProviderImageHelper/Settings", "POST")]
     [Authenticated(Roles = "admin")]
-    public sealed class SettingsRequest : IReturn<SettingsResult> { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } }
+    public sealed class SettingsRequest : IReturn<SettingsResult> { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public string ArtworkLayoutSeason { get; set; } public string ArtworkLayoutSeries { get; set; } }
 
     public sealed class ShowResult { public string Id { get; set; } public string Name { get; set; } public bool Ignored { get; set; } public bool Available { get; set; } public bool AvailablePoster { get; set; } public bool AvailableBanner { get; set; } public bool MissingPoster { get; set; } public bool MissingPosterIncludingSpecials { get; set; } public bool MissingBanner { get; set; } public bool MissingBannerIncludingSpecials { get; set; } public bool HasSeriesPoster { get; set; } public bool HasSeriesThumb { get; set; } public bool HasSeriesBanner { get; set; } public bool HasSeriesBackdrop { get; set; } public List<SeasonSummary> Seasons { get; set; } }
     public sealed class DiscoverResult { public List<ShowResult> Items { get; set; } public int TotalRecordCount { get; set; } public int StartIndex { get; set; } public int Limit { get; set; } }
@@ -72,7 +72,7 @@ namespace ConsistentTVSeasonImages.Services
     public sealed class ClearCacheResult { public bool Success { get; set; } public int FilesRemoved { get; set; } }
     public sealed class IgnoreResult { public bool Success { get; set; } public bool Ignored { get; set; } }
     public sealed class AvailabilityStatus { public bool Ready { get; set; } public bool Building { get; set; } public double Progress { get; set; } public int AvailableShows { get; set; } public int AvailablePosterShows { get; set; } public int AvailableBannerShows { get; set; } public DateTime? CreatedUtc { get; set; } }
-    public sealed class SettingsResult { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public int AvailabilityCacheDays { get; set; } }
+    public sealed class SettingsResult { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public string ArtworkLayoutSeason { get; set; } public string ArtworkLayoutSeries { get; set; } public int AvailabilityCacheDays { get; set; } }
     public sealed class AvailabilityCache { public int Version { get; set; } public DateTime CreatedUtc { get; set; } public List<string> SeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Entries { get; set; } = new List<AvailabilityOpportunity>(); }
     public sealed class AvailabilitySeason { public string SeasonId { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } }
     public sealed class AvailabilityOpportunity { public string SeriesId { get; set; } public string SeriesName { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public bool SeriesPoster { get; set; } public bool SeriesThumb { get; set; } public bool SeriesBanner { get; set; } public bool SeriesBackdrop { get; set; } public DateTime NextRefreshUtc { get; set; } public List<AvailabilitySeason> Seasons { get; set; } = new List<AvailabilitySeason>(); }
@@ -162,14 +162,16 @@ namespace ConsistentTVSeasonImages.Services
             logger.Info("Availability cache counts. PosterOnly={0}, BannerOnly={1}, Both={2}, PosterTotal={3}, BannerTotal={4}, Either={5}, CachedShows={6}", posterOnly, bannerOnly, both, posterTotal, bannerTotal, either, entries.Count);
             lock (AvailabilitySync) return new AvailabilityStatus { Ready = cache != null && cache.Version == AvailabilityCacheVersion, Building = availabilityBuilding, Progress = availabilityProgress, AvailableShows = either, AvailablePosterShows = posterTotal, AvailableBannerShows = bannerTotal, CreatedUtc = cache?.CreatedUtc };
         }
-        public object Get(SettingsRequest request) { return new SettingsResult { NotifyWhenAvailable = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable), NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable), AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays }; }
+        public object Get(SettingsRequest request) { return new SettingsResult { NotifyWhenAvailable = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable), NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable), ArtworkLayoutSeason = NormalizeLayout(Plugin.Instance.Configuration.ArtworkLayoutSeason, new[] { "poster", "banner" }, "poster,banner"), ArtworkLayoutSeries = NormalizeLayout(Plugin.Instance.Configuration.ArtworkLayoutSeries, new[] { "poster", "thumb", "banner", "backdrop" }, "poster,thumb,banner,backdrop"), AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays }; }
 
         public object Post(SettingsRequest request)
         {
             if (request.NotifyWhenAvailable != null) Plugin.Instance.Configuration.NotifyWhenAvailable = NormalizeNotificationPreference(request.NotifyWhenAvailable);
             if (request.NotifySeriesWhenAvailable != null) Plugin.Instance.Configuration.NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(request.NotifySeriesWhenAvailable);
+            if (request.ArtworkLayoutSeason != null) Plugin.Instance.Configuration.ArtworkLayoutSeason = NormalizeLayout(request.ArtworkLayoutSeason, new[] { "poster", "banner" }, "poster,banner");
+            if (request.ArtworkLayoutSeries != null) Plugin.Instance.Configuration.ArtworkLayoutSeries = NormalizeLayout(request.ArtworkLayoutSeries, new[] { "poster", "thumb", "banner", "backdrop" }, "poster,thumb,banner,backdrop");
             Plugin.Instance.SaveConfiguration(); logger.Info("Availability notification preference changed. Value={0}", Plugin.Instance.Configuration.NotifyWhenAvailable);
-            return new SettingsResult { NotifyWhenAvailable = Plugin.Instance.Configuration.NotifyWhenAvailable, NotifySeriesWhenAvailable = Plugin.Instance.Configuration.NotifySeriesWhenAvailable, AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays };
+            return new SettingsResult { NotifyWhenAvailable = Plugin.Instance.Configuration.NotifyWhenAvailable, NotifySeriesWhenAvailable = Plugin.Instance.Configuration.NotifySeriesWhenAvailable, ArtworkLayoutSeason = Plugin.Instance.Configuration.ArtworkLayoutSeason, ArtworkLayoutSeries = Plugin.Instance.Configuration.ArtworkLayoutSeries, AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays };
         }
 
         public object Post(IgnoreRequest request)
@@ -369,6 +371,14 @@ namespace ConsistentTVSeasonImages.Services
         private static string NormalizeSeriesNotificationPreference(string value)
         {
             return NormalizePreferenceList(value, new[] { "Posters", "Thumbs", "Banners", "Backdrops" });
+        }
+
+        private static string NormalizeLayout(string value, string[] allowed, string fallback)
+        {
+            var selected = (value ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => allowed.FirstOrDefault(a => string.Equals(a, x.Trim(), StringComparison.OrdinalIgnoreCase)))
+                .Where(x => x != null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            return selected.Length == 0 ? fallback : string.Join(",", selected);
         }
 
         private static string NormalizePreferenceList(string value, string[] allowed)

@@ -10,5 +10,7 @@ namespace ConsistentTVSeasonImages.Configuration
         public string[] IgnoredSeriesIds { get; set; } = new string[0];
         public string NotifyWhenAvailable { get; set; } = "Posters";
         public string NotifySeriesWhenAvailable { get; set; } = "All";
+        public string ArtworkLayoutSeason { get; set; } = "poster,banner";
+        public string ArtworkLayoutSeries { get; set; } = "poster,thumb,banner,backdrop";
     }
 }
