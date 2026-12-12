@@ -9,5 +9,6 @@ namespace ConsistentTVSeasonImages.Configuration
         public string TvdbPin { get; set; } = string.Empty;
         public string[] IgnoredSeriesIds { get; set; } = new string[0];
         public string NotifyWhenAvailable { get; set; } = "Posters";
+        public string NotifySeriesWhenAvailable { get; set; } = "All";
     }
 }

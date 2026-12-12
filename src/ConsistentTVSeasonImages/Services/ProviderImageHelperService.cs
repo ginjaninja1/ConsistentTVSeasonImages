@@ -33,19 +33,19 @@ namespace ConsistentTVSeasonImages.Services
 {
     [Route("/ProviderImageHelper/Discover", "GET")]
     [Authenticated(Roles = "admin")]
-    public sealed class DiscoverRequest : IReturn<DiscoverResult> { public string Filter { get; set; } public string Search { get; set; } public string AvailableType { get; set; } public int? StartIndex { get; set; } public int? Limit { get; set; } }
+    public sealed class DiscoverRequest : IReturn<DiscoverResult> { public string Filter { get; set; } public string Search { get; set; } public string AvailableType { get; set; } public string Level { get; set; } public int? StartIndex { get; set; } public int? Limit { get; set; } }
     [Route("/ProviderImageHelper/Show", "GET")]
     [Authenticated(Roles = "admin")]
     public sealed class ShowRequest : IReturn<ShowResult> { public string SeriesId { get; set; } }
     [Route("/ProviderImageHelper/Fetch", "GET")]
     [Authenticated(Roles = "admin")]
-    public sealed class FetchRequest : IReturn<FetchResult> { public string SeriesId { get; set; } public string SeasonId { get; set; } public bool IncludeAllLanguages { get; set; } }
+    public sealed class FetchRequest : IReturn<FetchResult> { public string SeriesId { get; set; } public string SeasonId { get; set; } public bool SeriesOnly { get; set; } public bool IncludeAllLanguages { get; set; } public bool RefreshProviders { get; set; } }
     [Route("/ProviderImageHelper/Apply", "POST")]
     [Authenticated(Roles = "admin")]
-    public sealed class ApplyRequest : IReturn<ApplyResult> { public string SeasonId { get; set; } public string ImageType { get; set; } public string ImageUrl { get; set; } public string SourceItemId { get; set; } }
+    public sealed class ApplyRequest : IReturn<ApplyResult> { public string SeasonId { get; set; } public string SeriesId { get; set; } public int? ImageIndex { get; set; } public int? SourceImageIndex { get; set; } public string SourceImageType { get; set; } public string SourceImageTag { get; set; } public string ImageType { get; set; } public string ImageUrl { get; set; } public string SourceItemId { get; set; } }
     [Route("/ProviderImageHelper/Image", "DELETE")]
     [Authenticated(Roles = "admin")]
-    public sealed class RemoveImageRequest : IReturn<ApplyResult> { public string SeasonId { get; set; } public string ImageType { get; set; } }
+    public sealed class RemoveImageRequest : IReturn<ApplyResult> { public string SeasonId { get; set; } public string SeriesId { get; set; } public int? ImageIndex { get; set; } public string ImageType { get; set; } }
     [Route("/ProviderImageHelper/Cache", "DELETE")]
     [Authenticated(Roles = "admin")]
     public sealed class ClearCacheRequest : IReturn<ClearCacheResult> { }
@@ -58,31 +58,34 @@ namespace ConsistentTVSeasonImages.Services
     [Route("/ProviderImageHelper/Settings", "GET")]
     [Route("/ProviderImageHelper/Settings", "POST")]
     [Authenticated(Roles = "admin")]
-    public sealed class SettingsRequest : IReturn<SettingsResult> { public string NotifyWhenAvailable { get; set; } }
+    public sealed class SettingsRequest : IReturn<SettingsResult> { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } }
 
-    public sealed class ShowResult { public string Id { get; set; } public string Name { get; set; } public bool Ignored { get; set; } public bool Available { get; set; } public bool AvailablePoster { get; set; } public bool AvailableBanner { get; set; } public bool MissingPoster { get; set; } public bool MissingPosterIncludingSpecials { get; set; } public bool MissingBanner { get; set; } public bool MissingBannerIncludingSpecials { get; set; } public List<SeasonSummary> Seasons { get; set; } }
+    public sealed class ShowResult { public string Id { get; set; } public string Name { get; set; } public bool Ignored { get; set; } public bool Available { get; set; } public bool AvailablePoster { get; set; } public bool AvailableBanner { get; set; } public bool MissingPoster { get; set; } public bool MissingPosterIncludingSpecials { get; set; } public bool MissingBanner { get; set; } public bool MissingBannerIncludingSpecials { get; set; } public bool HasSeriesPoster { get; set; } public bool HasSeriesThumb { get; set; } public bool HasSeriesBanner { get; set; } public bool HasSeriesBackdrop { get; set; } public List<SeasonSummary> Seasons { get; set; } }
     public sealed class DiscoverResult { public List<ShowResult> Items { get; set; } public int TotalRecordCount { get; set; } public int StartIndex { get; set; } public int Limit { get; set; } }
     public sealed class SeasonSummary { public string Id { get; set; } public string Name { get; set; } public int? Number { get; set; } public bool CurrentPoster { get; set; } public bool CurrentBanner { get; set; } public string CurrentPosterTag { get; set; } public string CurrentBannerTag { get; set; } }
-    public sealed class ImageResult { public string Url { get; set; } public string ThumbnailUrl { get; set; } public string Type { get; set; } public string Provider { get; set; } public int? Width { get; set; } public int? Height { get; set; } }
+    public sealed class ImageResult { public string Url { get; set; } public string ThumbnailUrl { get; set; } public string Type { get; set; } public string Provider { get; set; } public int? Width { get; set; } public int? Height { get; set; } public bool Current { get; set; } public string ImageItemId { get; set; } public int? Index { get; set; } public string ImageTag { get; set; } }
     public sealed class ProviderDiagnostic { public string Provider { get; set; } public string Status { get; set; } public string Message { get; set; } public bool SupportsPosters { get; set; } public bool SupportsBanners { get; set; } public int PosterCount { get; set; } public int BannerCount { get; set; } public int Attempts { get; set; } public bool UsedStaleCache { get; set; } public double? StaleCacheAgeHours { get; set; } public int? RetryAfterSeconds { get; set; } }
     public sealed class SeasonResult { public string Id { get; set; } public string Name { get; set; } public int? Number { get; set; } public string CurrentPoster { get; set; } public string CurrentBanner { get; set; } public string CurrentPosterItemId { get; set; } public string CurrentBannerItemId { get; set; } public string CurrentPosterTag { get; set; } public string CurrentBannerTag { get; set; } public List<ImageResult> Posters { get; set; } public List<ImageResult> Banners { get; set; } public List<ProviderDiagnostic> ProviderDiagnostics { get; set; } }
-    public sealed class FetchResult { public string SeriesId { get; set; } public string Name { get; set; } public string CorrelationId { get; set; } public List<SeasonResult> Seasons { get; set; } }
+    public sealed class SeriesArtworkResult { public string Id { get; set; } public string Name { get; set; } public List<ImageResult> Posters { get; set; } public List<ImageResult> Thumbs { get; set; } public List<ImageResult> Banners { get; set; } public List<ImageResult> Backdrops { get; set; } }
+    public sealed class FetchResult { public string SeriesId { get; set; } public string Name { get; set; } public string CorrelationId { get; set; } public List<SeasonResult> Seasons { get; set; } public SeriesArtworkResult SeriesArtwork { get; set; } }
     public sealed class ApplyResult { public bool Success { get; set; } public string SeasonId { get; set; } public string ImageType { get; set; } }
     public sealed class ClearCacheResult { public bool Success { get; set; } public int FilesRemoved { get; set; } }
     public sealed class IgnoreResult { public bool Success { get; set; } public bool Ignored { get; set; } }
     public sealed class AvailabilityStatus { public bool Ready { get; set; } public bool Building { get; set; } public double Progress { get; set; } public int AvailableShows { get; set; } public int AvailablePosterShows { get; set; } public int AvailableBannerShows { get; set; } public DateTime? CreatedUtc { get; set; } }
-    public sealed class SettingsResult { public string NotifyWhenAvailable { get; set; } public int AvailabilityCacheDays { get; set; } }
+    public sealed class SettingsResult { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public int AvailabilityCacheDays { get; set; } }
     public sealed class AvailabilityCache { public int Version { get; set; } public DateTime CreatedUtc { get; set; } public List<string> SeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Entries { get; set; } = new List<AvailabilityOpportunity>(); }
     public sealed class AvailabilitySeason { public string SeasonId { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } }
-    public sealed class AvailabilityOpportunity { public string SeriesId { get; set; } public string SeriesName { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public DateTime NextRefreshUtc { get; set; } public List<AvailabilitySeason> Seasons { get; set; } = new List<AvailabilitySeason>(); }
-    public sealed class AvailabilityWork { public int CacheVersion { get; set; } public DateTime StartedUtc { get; set; } public bool FirstBuild { get; set; } public List<string> CompletedSeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Opportunities { get; set; } = new List<AvailabilityOpportunity>(); }
+    public sealed class AvailabilityOpportunity { public string SeriesId { get; set; } public string SeriesName { get; set; } public bool Poster { get; set; } public bool Banner { get; set; } public bool SeriesPoster { get; set; } public bool SeriesThumb { get; set; } public bool SeriesBanner { get; set; } public bool SeriesBackdrop { get; set; } public DateTime NextRefreshUtc { get; set; } public List<AvailabilitySeason> Seasons { get; set; } = new List<AvailabilitySeason>(); }
+    public sealed class AvailabilityWork { public int CacheVersion { get; set; } public DateTime StartedUtc { get; set; } public List<string> CompletedSeriesIds { get; set; } = new List<string>(); public List<AvailabilityOpportunity> Opportunities { get; set; } = new List<AvailabilityOpportunity>(); }
     public sealed class ProviderImageCacheEntry { public DateTime CreatedUtc { get; set; } public List<CachedRemoteImage> Images { get; set; } }
     public sealed class CachedRemoteImage { public string ProviderName { get; set; } public string Url { get; set; } public string ThumbnailUrl { get; set; } public int? Height { get; set; } public int? Width { get; set; } public string Language { get; set; } public string DisplayLanguage { get; set; } public ImageType Type { get; set; } }
 
     public sealed class ProviderImageHelperService : IService
     {
         private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(1);
-        private static readonly TimeSpan AvailabilityLifetime = TimeSpan.FromDays(14);
+        private static readonly TimeSpan SeriesCacheLifetime = TimeSpan.FromMinutes(15);
+        private static readonly TimeSpan AvailabilityLifetime = TimeSpan.FromDays(30);
+        private static readonly TimeSpan AvailabilityJitterWindow = TimeSpan.FromDays(7);
         private static readonly object AvailabilitySync = new object();
         private static bool availabilityBuilding;
         private static double availabilityProgress;
@@ -91,7 +94,8 @@ namespace ConsistentTVSeasonImages.Services
         private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan ProviderMinimumInterval = TimeSpan.FromMilliseconds(350);
         private const int MaximumProviderAttempts = 3;
-        private const int AvailabilityCacheVersion = 2;
+        private const int AvailabilityCacheVersion = 4;
+        private const int PreviousAvailabilityCacheVersion = 3;
         private readonly ILibraryManager library; private readonly IProviderManager providers; private readonly IFileSystem fileSystem; private readonly IImageProcessor imageProcessor; private readonly IServerConfigurationManager configuration; private readonly IJsonSerializer json; private readonly ILogger logger; private readonly IUserManager users; private readonly ISessionManager sessions; private readonly IActivityManager activities; private readonly string cachePath; private readonly string availabilityPath; private readonly string availabilityWorkPath;
         public ProviderImageHelperService(ILibraryManager library, IProviderManager providers, IFileSystem fileSystem, IImageProcessor imageProcessor, IServerConfigurationManager configuration, IApplicationPaths applicationPaths, IJsonSerializer json, ILogManager logs, IUserManager users, ISessionManager sessions, IActivityManager activities)
         { this.library = library; this.providers = providers; this.fileSystem = fileSystem; this.imageProcessor = imageProcessor; this.configuration = configuration; this.json = json; this.users = users; this.sessions = sessions; this.activities = activities; cachePath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "provider-images"); availabilityPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability.json"); availabilityWorkPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability-work.json"); logger = Plugin.Logger ?? logs.GetLogger("Consistent TV Season Images"); }
@@ -100,7 +104,8 @@ namespace ConsistentTVSeasonImages.Services
         {
             var filter = (request.Filter ?? "all").ToLowerInvariant(); var search = request.Search ?? string.Empty;
             var startIndex = Math.Max(0, request.StartIndex ?? 0); var limit = Math.Max(1, Math.Min(100, request.Limit ?? 50));
-            logger.Debug("Discover started. Filter={0}, AvailableType={1}, Search={2}, StartIndex={3}, Limit={4}", filter, request.AvailableType ?? "both", search, startIndex, limit);
+            var level = string.Equals(request.Level, "series", StringComparison.OrdinalIgnoreCase) ? "series" : "season";
+            logger.Debug("Discover started. Level={0}, Filter={1}, AvailableType={2}, Search={3}, StartIndex={4}, Limit={5}", level, filter, request.AvailableType ?? "both", search, startIndex, limit);
             try
             {
                 var queried = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Series).Name }, Recursive = true, IsVirtualItem = false, HasPath = true }).OfType<Series>().ToList();
@@ -108,6 +113,16 @@ namespace ConsistentTVSeasonImages.Services
                 foreach (var item in excluded) logger.Debug("Discover excluded non-library series. Name={0}, Id={1}, Path={2}, ExternalId={3}", item.Name, item.GetClientId(), item.Path ?? "(null)", item.ExternalId ?? "(null)");
                 var candidates = queried.Where(s => !string.IsNullOrEmpty(s.Path) && string.IsNullOrEmpty(s.ExternalId) && s.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
                 ILookup<string, Season> seasonsBySeries = null;
+                if (level == "series")
+                {
+                    var ignoredSeriesIds = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
+                    var availability = LoadAvailability();
+                    var availabilityById = availability != null && availability.Version == AvailabilityCacheVersion ? availability.Entries.ToDictionary(x => x.SeriesId, StringComparer.OrdinalIgnoreCase) : new Dictionary<string, AvailabilityOpportunity>(StringComparer.OrdinalIgnoreCase);
+                    var matchingSeries = candidates.Select(s => CreateShowResult(s, null, false))
+                        .Where(s => !ignoredSeriesIds.Contains(s.Id) && (filter == "all" || filter == "seriesmissingposter" && !s.HasSeriesPoster || filter == "seriesmissingthumb" && !s.HasSeriesThumb || filter == "seriesmissingthumbbackdrop" && !s.HasSeriesThumb && (s.HasSeriesBackdrop || availabilityById.ContainsKey(s.Id) && availabilityById[s.Id].SeriesBackdrop) || filter == "seriesmissingbanner" && !s.HasSeriesBanner || filter == "seriesmissingbackdrop" && !s.HasSeriesBackdrop))
+                        .OrderBy(s => s.Name).ToList();
+                    return new DiscoverResult { Items = matchingSeries.Skip(startIndex).Take(limit).ToList(), TotalRecordCount = matchingSeries.Count, StartIndex = startIndex, Limit = limit };
+                }
                 if (filter != "all" && filter != "ignored")
                 {
                     seasonsBySeries = library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { typeof(Season).Name }, Recursive = true }).OfType<Season>()
@@ -115,9 +130,9 @@ namespace ConsistentTVSeasonImages.Services
                 }
                 var ignored = new HashSet<string>((Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0]), StringComparer.OrdinalIgnoreCase);
                 var available = LoadAvailability();
-                var availableType = (request.AvailableType ?? "both").ToLowerInvariant();
+                var availableTypes = new HashSet<string>((request.AvailableType ?? "poster,banner").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
                 var availableEntries = available != null && available.Version == AvailabilityCacheVersion ? available.Entries.ToDictionary(x => x.SeriesId, StringComparer.OrdinalIgnoreCase) : new Dictionary<string, AvailabilityOpportunity>(StringComparer.OrdinalIgnoreCase);
-                var matching = candidates.Select(s => { var showSeasons = seasonsBySeries == null ? null : seasonsBySeries[s.InternalId.ToString(CultureInfo.InvariantCulture)].ToArray(); var x = CreateShowResult(s, showSeasons, false); x.Ignored = ignored.Contains(x.Id); AvailabilityOpportunity entry; availableEntries.TryGetValue(x.Id, out entry); var live = GetLiveAvailability(entry, showSeasons); x.AvailablePoster = live.Poster; x.AvailableBanner = live.Banner; x.Available = availableType == "poster" ? x.AvailablePoster : availableType == "banner" ? x.AvailableBanner : x.AvailablePoster || x.AvailableBanner; return x; })
+                var matching = candidates.Select(s => { var showSeasons = seasonsBySeries == null ? null : seasonsBySeries[s.InternalId.ToString(CultureInfo.InvariantCulture)].ToArray(); var x = CreateShowResult(s, showSeasons, false); x.Ignored = ignored.Contains(x.Id); AvailabilityOpportunity entry; availableEntries.TryGetValue(x.Id, out entry); var live = GetLiveAvailability(entry, showSeasons); x.AvailablePoster = live.Poster; x.AvailableBanner = live.Banner; x.Available = (availableTypes.Contains("poster") && x.AvailablePoster) || (availableTypes.Contains("banner") && x.AvailableBanner); return x; })
                     .Where(s => filter == "ignored" ? s.Ignored : !s.Ignored && (filter == "all"
                         || filter == "available" && s.Available
                         || filter == "missingposters" && s.MissingPoster
@@ -128,7 +143,7 @@ namespace ConsistentTVSeasonImages.Services
                 var items = matching.Skip(startIndex).Take(limit).ToList();
                 if (filter == "available")
                 {
-                    logger.Info("Available discovery evaluated. RequestedType={0}, MatchedShows={1}, ReturnedShows={2}", availableType, matching.Count, items.Count);
+                    logger.Info("Available discovery evaluated. RequestedType={0}, MatchedShows={1}, ReturnedShows={2}", string.Join(",", availableTypes), matching.Count, items.Count);
                 }
                 logger.Debug("Discover completed. Queried={0}, Excluded={1}, Matched={2}, Returned={3}, StartIndex={4}", queried.Count, excluded.Count, matching.Count, items.Count, startIndex);
                 return new DiscoverResult { Items = items, TotalRecordCount = matching.Count, StartIndex = startIndex, Limit = limit };
@@ -147,13 +162,14 @@ namespace ConsistentTVSeasonImages.Services
             logger.Info("Availability cache counts. PosterOnly={0}, BannerOnly={1}, Both={2}, PosterTotal={3}, BannerTotal={4}, Either={5}, CachedShows={6}", posterOnly, bannerOnly, both, posterTotal, bannerTotal, either, entries.Count);
             lock (AvailabilitySync) return new AvailabilityStatus { Ready = cache != null && cache.Version == AvailabilityCacheVersion, Building = availabilityBuilding, Progress = availabilityProgress, AvailableShows = either, AvailablePosterShows = posterTotal, AvailableBannerShows = bannerTotal, CreatedUtc = cache?.CreatedUtc };
         }
-        public object Get(SettingsRequest request) { return new SettingsResult { NotifyWhenAvailable = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable), AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays }; }
+        public object Get(SettingsRequest request) { return new SettingsResult { NotifyWhenAvailable = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable), NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable), AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays }; }
 
         public object Post(SettingsRequest request)
         {
-            Plugin.Instance.Configuration.NotifyWhenAvailable = NormalizeNotificationPreference(request.NotifyWhenAvailable);
+            if (request.NotifyWhenAvailable != null) Plugin.Instance.Configuration.NotifyWhenAvailable = NormalizeNotificationPreference(request.NotifyWhenAvailable);
+            if (request.NotifySeriesWhenAvailable != null) Plugin.Instance.Configuration.NotifySeriesWhenAvailable = NormalizeSeriesNotificationPreference(request.NotifySeriesWhenAvailable);
             Plugin.Instance.SaveConfiguration(); logger.Info("Availability notification preference changed. Value={0}", Plugin.Instance.Configuration.NotifyWhenAvailable);
-            return new SettingsResult { NotifyWhenAvailable = Plugin.Instance.Configuration.NotifyWhenAvailable, AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays };
+            return new SettingsResult { NotifyWhenAvailable = Plugin.Instance.Configuration.NotifyWhenAvailable, NotifySeriesWhenAvailable = Plugin.Instance.Configuration.NotifySeriesWhenAvailable, AvailabilityCacheDays = (int)AvailabilityLifetime.TotalDays };
         }
 
         public object Post(IgnoreRequest request)
@@ -212,12 +228,14 @@ namespace ConsistentTVSeasonImages.Services
                 if (work != null && work.CacheVersion != AvailabilityCacheVersion) work = null;
                 if (work == null)
                 {
-                    var firstBuild = priorCache == null || priorCache.Version != AvailabilityCacheVersion;
-                    work = new AvailabilityWork { CacheVersion = AvailabilityCacheVersion, StartedUtc = DateTime.UtcNow, FirstBuild = firstBuild };
-                    if (!firstBuild)
+                    var hasCurrentCache = priorCache != null && priorCache.Version == AvailabilityCacheVersion;
+                    var canMigrateCache = priorCache != null && priorCache.Version == PreviousAvailabilityCacheVersion;
+                    work = new AvailabilityWork { CacheVersion = AvailabilityCacheVersion, StartedUtc = DateTime.UtcNow };
+                    if (hasCurrentCache || canMigrateCache)
                     {
-                        foreach (var entry in priorCache.Entries.Where(x => x.NextRefreshUtc > DateTime.UtcNow))
+                        foreach (var entry in priorCache.Entries.Where(x => canMigrateCache || x.NextRefreshUtc > DateTime.UtcNow))
                         {
+                            if (canMigrateCache) entry.NextRefreshUtc = RandomizedRefreshUtc(entry.SeriesId, priorCache.CreatedUtc);
                             work.CompletedSeriesIds.Add(entry.SeriesId); work.Opportunities.Add(entry);
                         }
                     }
@@ -237,6 +255,9 @@ namespace ConsistentTVSeasonImages.Services
                     try
                     {
                         var posterAvailable = false; var bannerAvailable = false; var seasonInventory = new List<AvailabilitySeason>();
+                        var seriesImages = await GetRemoteImages((BaseItem)series[i], false, "availability", cancellationToken).ConfigureAwait(false);
+                        if (seriesImages.Diagnostics.Any(x => !x.UsedStaleCache && (x.Status == "Paused" || x.Status == "RateLimited" || x.Status == "TimedOut" || x.Status == "Unavailable" || x.Status == "RateLimitSuspected"))) throw new IOException("A provider had a transient series artwork failure; this show will be retried.");
+                        var seriesPoster = seriesImages.Images.Any(x => x.Type == ImageType.Primary); var seriesThumb = seriesImages.Images.Any(x => x.Type == ImageType.Thumb); var seriesBanner = seriesImages.Images.Any(x => x.Type == ImageType.Banner); var seriesBackdrop = seriesImages.Images.Any(x => x.Type == ImageType.Backdrop);
                         foreach (var season in GetSeasons(series[i]))
                         {
                             cancellationToken.ThrowIfCancellationRequested();
@@ -247,8 +268,8 @@ namespace ConsistentTVSeasonImages.Services
                             seasonInventory.Add(new AvailabilitySeason { SeasonId = season.GetClientId(), Poster = seasonPoster, Banner = seasonBanner });
                         }
                         work.Opportunities.RemoveAll(x => string.Equals(x.SeriesId, id, StringComparison.OrdinalIgnoreCase));
-                        var nextRefresh = work.FirstBuild ? RandomizedInitialRefreshUtc(id, work.StartedUtc) : DateTime.UtcNow.Add(AvailabilityLifetime);
-                        work.Opportunities.Add(new AvailabilityOpportunity { SeriesId = id, SeriesName = series[i].Name, Poster = posterAvailable, Banner = bannerAvailable, NextRefreshUtc = nextRefresh, Seasons = seasonInventory });
+                        var nextRefresh = RandomizedRefreshUtc(id, DateTime.UtcNow);
+                        work.Opportunities.Add(new AvailabilityOpportunity { SeriesId = id, SeriesName = series[i].Name, Poster = posterAvailable, Banner = bannerAvailable, SeriesPoster = seriesPoster, SeriesThumb = seriesThumb, SeriesBanner = seriesBanner, SeriesBackdrop = seriesBackdrop, NextRefreshUtc = nextRefresh, Seasons = seasonInventory });
                         work.CompletedSeriesIds.Add(id); completed.Add(id); WriteJsonAtomically(availabilityWorkPath, work);
                         var pct = series.Length == 0 ? 100 : completed.Count * 100d / series.Length; lock (AvailabilitySync) availabilityProgress = pct; progress.Report(pct);
                         logger.Info("Availability cache show completed. Show={0}, Available={1}, Progress={2:0.0}%", series[i].Name, posterAvailable || bannerAvailable, pct);
@@ -257,7 +278,7 @@ namespace ConsistentTVSeasonImages.Services
                     catch (Exception ex) { failures.Add(id); logger.ErrorException("Availability cache show failed and will be retried. Show={0}, Id={1}", ex, series[i].Name, id); }
                 }
                 if (failures.Count > 0) throw new IOException("Availability scan retained its checkpoint but could not complete " + failures.Count + " show(s). They will be retried on the next run.");
-                var preference = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable);
+                var preference = NormalizeNotificationPreference(Plugin.Instance.Configuration.NotifyWhenAvailable); var seriesPreference = NormalizeSeriesNotificationPreference(Plugin.Instance.Configuration.NotifySeriesWhenAvailable);
                 var ignoredIds = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
                 var posterNames = new List<string>(); var bannerNames = new List<string>();
                 foreach (var opportunity in work.Opportunities)
@@ -268,14 +289,19 @@ namespace ConsistentTVSeasonImages.Services
                     if (live.Poster && !ignoredIds.Contains(opportunity.SeriesId)) posterNames.Add(opportunity.SeriesName);
                     if (live.Banner && !ignoredIds.Contains(opportunity.SeriesId)) bannerNames.Add(opportunity.SeriesName);
                     if (ignoredIds.Contains(opportunity.SeriesId)) continue;
-                    if (live.Poster) { if (preference == "All" || preference == "Posters") await SendTransientAdminToast("Season poster images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Poster, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
-                    if (live.Banner) { if (preference == "All" || preference == "Banners") await SendTransientAdminToast("Season banner images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Banner, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
+                    if (live.Poster) { if (PreferenceContains(preference, "Posters")) await SendTransientAdminToast("Season poster images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Poster, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
+                    if (live.Banner) { if (PreferenceContains(preference, "Banners")) await SendTransientAdminToast("Season banner images available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false); else logger.Info("Availability notification skipped by preference. Type=Banner, Show={0}, Preference={1}", opportunity.SeriesName, preference); }
+                    var seriesItem = library.GetItemById(opportunity.SeriesId) as Series;
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Posters")) && opportunity.SeriesPoster && !seriesItem.HasImage(ImageType.Primary, 0)) await SendTransientAdminToast("Series poster image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Thumbs")) && opportunity.SeriesThumb && !seriesItem.HasImage(ImageType.Thumb, 0)) await SendTransientAdminToast("Series thumb image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Banners")) && opportunity.SeriesBanner && !seriesItem.HasImage(ImageType.Banner, 0)) await SendTransientAdminToast("Series banner image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
+                    if (seriesItem != null && (PreferenceContains(seriesPreference, "Backdrops")) && opportunity.SeriesBackdrop && !Enumerable.Range(0, 20).Any(n => seriesItem.HasImage(ImageType.Backdrop, n))) await SendTransientAdminToast("Series backdrop image available for show " + opportunity.SeriesName, cancellationToken).ConfigureAwait(false);
                 }
                 var posterShows = posterNames.Count; var bannerShows = bannerNames.Count;
                 var finalCache = new AvailabilityCache { Version = AvailabilityCacheVersion, CreatedUtc = DateTime.UtcNow, Entries = work.Opportunities.ToList(), SeriesIds = work.Opportunities.Where(x => x.Poster || x.Banner).Select(x => x.SeriesId).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
                 WriteJsonAtomically(availabilityPath, finalCache);
                 if (fileSystem.FileExists(availabilityWorkPath)) fileSystem.DeleteFile(availabilityWorkPath);
-                CreateRunActivity("Consistent Season Images availability cache completed", "Scanned " + series.Length + " shows; " + FormatAvailableShowCount(posterNames) + " currently have available season posters and " + FormatAvailableShowCount(bannerNames) + " currently have available season banners.", LogSeverity.Info);
+                CreateRunActivity("Consistent Season Images availability cache completed", FormatAvailabilityOverview(work.Opportunities), LogSeverity.Info);
                 logger.Info("Availability cache build completed. Shows={0}, AvailableShows={1}, PosterShows={2}, BannerShows={3}", series.Length, finalCache.SeriesIds.Count, posterShows, bannerShows);
             }
             catch (OperationCanceledException) { CreateRunActivity("Consistent Season Images availability cache cancelled", "The resumable checkpoint was retained.", LogSeverity.Info); throw; }
@@ -283,28 +309,76 @@ namespace ConsistentTVSeasonImages.Services
             finally { lock (AvailabilitySync) availabilityBuilding = false; }
         }
 
+        private string FormatAvailabilityOverview(IList<AvailabilityOpportunity> opportunities)
+        {
+            var showPosters = new List<string>(); var showThumbs = new List<string>(); var showBanners = new List<string>(); var showBackdrops = new List<string>();
+            var seasonPosters = new List<string>(); var seasonBanners = new List<string>();
+            var ignored = new HashSet<string>(Plugin.Instance.Configuration.IgnoredSeriesIds ?? new string[0], StringComparer.OrdinalIgnoreCase);
+            foreach (var opportunity in opportunities)
+            {
+                if (ignored.Contains(opportunity.SeriesId)) continue;
+                var seriesItem = library.GetItemById(opportunity.SeriesId) as Series;
+                if (seriesItem == null) continue;
+                if (opportunity.SeriesPoster && !seriesItem.HasImage(ImageType.Primary, 0)) showPosters.Add(opportunity.SeriesName);
+                if (opportunity.SeriesThumb && !seriesItem.HasImage(ImageType.Thumb, 0)) showThumbs.Add(opportunity.SeriesName);
+                if (opportunity.SeriesBanner && !seriesItem.HasImage(ImageType.Banner, 0)) showBanners.Add(opportunity.SeriesName);
+                if (opportunity.SeriesBackdrop && !Enumerable.Range(0, 20).Any(i => seriesItem.HasImage(ImageType.Backdrop, i))) showBackdrops.Add(opportunity.SeriesName);
+                var live = GetLiveAvailability(opportunity, GetSeasons(seriesItem));
+                if (live.Poster) seasonPosters.Add(opportunity.SeriesName);
+                if (live.Banner) seasonBanners.Add(opportunity.SeriesName);
+            }
+            var groups = new List<string>();
+            Action<string, IList<string>> addGroup = (label, names) =>
+            {
+                if (names.Count == 0) return;
+                var sample = string.Join(", ", names.Distinct(StringComparer.OrdinalIgnoreCase).Take(5));
+                if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 5) sample += ", …";
+                groups.Add(names.Distinct(StringComparer.OrdinalIgnoreCase).Count() + " " + label + " (" + sample + ")");
+            };
+            addGroup("Show poster", showPosters); addGroup("Show thumb", showThumbs); addGroup("Show banner", showBanners); addGroup("Show backdrop", showBackdrops);
+            addGroup("Season poster", seasonPosters); addGroup("Season banner", seasonBanners);
+            return "Missing Image Availability: " + (groups.Count == 0 ? "No missing images" : string.Join("; ", groups));
+        }
         private static string FormatAvailableShowCount(IList<string> names)
         {
             return names.Count + (names.Count > 0 && names.Count < 5 ? " (" + string.Join(", ", names) + ")" : string.Empty);
         }
 
-        private static DateTime RandomizedInitialRefreshUtc(string seriesId, DateTime startedUtc)
+        private static DateTime RandomizedRefreshUtc(string seriesId, DateTime refreshedUtc)
         {
             using (var sha = SHA256.Create())
             {
-                var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(seriesId ?? string.Empty));
+                var seed = (seriesId ?? string.Empty) + "|" + refreshedUtc.Ticks.ToString(CultureInfo.InvariantCulture);
+                var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(seed));
                 var fraction = BitConverter.ToUInt32(bytes, 0) / (double)uint.MaxValue;
-                return startedUtc.AddTicks((long)(AvailabilityLifetime.Ticks * fraction));
+                var jitterTicks = (long)((fraction - 0.5d) * AvailabilityJitterWindow.Ticks);
+                return refreshedUtc.Add(AvailabilityLifetime).AddTicks(jitterTicks);
             }
+        }
+
+        private static bool PreferenceContains(string preference, string value)
+        {
+            return (preference ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Any(x => string.Equals(x.Trim(), value, StringComparison.OrdinalIgnoreCase));
         }
 
         private static string NormalizeNotificationPreference(string value)
         {
-            if (string.Equals(value, "All", StringComparison.OrdinalIgnoreCase)) return "All";
-            if (string.Equals(value, "Banners", StringComparison.OrdinalIgnoreCase)) return "Banners";
-            return "Posters";
+            return NormalizePreferenceList(value, new[] { "Posters", "Banners" });
         }
 
+        private static string NormalizeSeriesNotificationPreference(string value)
+        {
+            return NormalizePreferenceList(value, new[] { "Posters", "Thumbs", "Banners", "Backdrops" });
+        }
+
+        private static string NormalizePreferenceList(string value, string[] allowed)
+        {
+            if (string.Equals(value, "All", StringComparison.OrdinalIgnoreCase)) return string.Join(",", allowed);
+            var selected = (value ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => allowed.FirstOrDefault(a => string.Equals(a, x.Trim(), StringComparison.OrdinalIgnoreCase)))
+                .Where(x => x != null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            return string.Join(",", selected);
+        }
         private async Task SendTransientAdminToast(string text, CancellationToken cancellationToken)
         {
             var administratorIds = new HashSet<long>(users.GetUserIdList(new UserQuery { IsAdministrator = true, IsDisabled = false }, cancellationToken));
@@ -341,6 +415,14 @@ namespace ConsistentTVSeasonImages.Services
             try
             {
                 var series = library.GetItemById(request.SeriesId) as Series; if (series == null) throw new ArgumentException("Series not found.");
+                if (request.SeriesOnly)
+                {
+                    var remoteSeries = await GetRemoteImages((BaseItem)series, request.IncludeAllLanguages, correlationId, default(CancellationToken), request.RefreshProviders).ConfigureAwait(false);
+                    logger.Debug("Fetching series artwork. CorrelationId={0}, Name={1}, Id={2}, ProviderIds={3}, IncludeAllLanguages={4}", correlationId, series.Name, series.GetClientId(), string.Join(",", series.ProviderIds.Select(x => x.Key + "=" + x.Value)), request.IncludeAllLanguages);
+                    var localPosters = LocalImages(series, ImageType.Primary); var localThumbs = LocalImages(series, ImageType.Thumb); var localBanners = LocalImages(series, ImageType.Banner); var localBackdrops = LocalImages(series, ImageType.Backdrop);
+                    logger.Debug("Local series artwork inventory. CorrelationId={0}, Name={1}, Id={2}, Primary={3}, Thumb={4}, Banner={5}, Backdrop={6}, BackdropIndexes={7}", correlationId, series.Name, series.GetClientId(), localPosters.Count, localThumbs.Count, localBanners.Count, localBackdrops.Count, string.Join(",", localBackdrops.Select(x => x.Index)));
+                    return new FetchResult { SeriesId = request.SeriesId, Name = series.Name, CorrelationId = correlationId, Seasons = new List<SeasonResult>(), SeriesArtwork = new SeriesArtworkResult { Id = series.GetClientId(), Name = series.Name, Posters = localPosters.Concat(Map(remoteSeries.Images, ImageType.Primary, "Poster")).ToList(), Thumbs = localThumbs.Concat(Map(remoteSeries.Images, ImageType.Thumb, "Thumb")).ToList(), Banners = localBanners.Concat(Map(remoteSeries.Images, ImageType.Banner, "Banner")).ToList(), Backdrops = localBackdrops.Concat(Map(remoteSeries.Images, ImageType.Backdrop, "Backdrop")).ToList() } };
+                }
                 var seasons = GetSeasons(series).Where(s => string.IsNullOrEmpty(request.SeasonId) || string.Equals(s.GetClientId(), request.SeasonId, StringComparison.OrdinalIgnoreCase)).OrderBy(s => s.IndexNumber).ToArray();
                 if (!string.IsNullOrEmpty(request.SeasonId) && seasons.Length == 0) throw new ArgumentException("Season not found in series.");
                 logger.Debug("Fetch resolved series. Name={0}, Path={1}, Seasons={2}, ProviderIds={3}", series.Name, series.Path ?? "(null)", seasons.Length, string.Join(",", series.ProviderIds.Select(x => x.Key + "=" + x.Value)));
@@ -375,8 +457,60 @@ namespace ConsistentTVSeasonImages.Services
         public async Task<object> Post(ApplyRequest request)
         {
             logger.Debug("Apply started. SeasonId={0}, ImageType={1}, Url={2}, SourceItemId={3}", request.SeasonId, request.ImageType, request.ImageUrl ?? "(null)", request.SourceItemId ?? "(null)");
-            try { var season = library.GetItemById(request.SeasonId) as Season; if (season == null) throw new ArgumentException("Season not found."); ImageType type; var name = request.ImageType == "Poster" ? "Primary" : request.ImageType; if (!Enum.TryParse(name, true, out type) || type != ImageType.Primary && type != ImageType.Banner) throw new ArgumentException("ImageType must be Poster or Banner."); var source = request.ImageUrl; if (!string.IsNullOrEmpty(request.SourceItemId)) { var sourceItem = library.GetItemById(request.SourceItemId); var sourceInfo = sourceItem?.GetImageInfo(type, 0); if (sourceInfo == null || string.IsNullOrEmpty(sourceInfo.Path) || !fileSystem.FileExists(sourceInfo.Path)) throw new ArgumentException("The selected current source image is unavailable."); source = sourceInfo.Path; logger.Debug("Apply resolved local current source. SourceItem={0}, Type={1}, Path={2}", sourceItem.Name, type, source); } else { Uri uri; if (!Uri.TryCreate(source, UriKind.Absolute, out uri) || uri.Scheme != "https" && uri.Scheme != "http") throw new ArgumentException("A valid HTTP(S) image URL is required."); } await providers.SaveImage(season, library.GetLibraryOptions(season), source, type, 0, new long[0], new DirectoryService(logger, fileSystem), true, CancellationToken.None).ConfigureAwait(false); season.UpdateToRepository(ItemUpdateType.ImageUpdate); logger.Info("Apply completed. Season={0}, Id={1}, ImageType={2}", season.Name, request.SeasonId, type); return new ApplyResult { Success = true, SeasonId = request.SeasonId, ImageType = request.ImageType }; }
-            catch (Exception ex) { logger.ErrorException("Apply failed. SeasonId={0}, ImageType={1}, Url={2}", ex, request.SeasonId, request.ImageType, request.ImageUrl); throw; }
+            try
+            {
+                var itemId = request.SeriesId ?? request.SeasonId;
+                var item = library.GetItemById(itemId);
+                if (!(item is Series) && !(item is Season)) throw new ArgumentException("Series or season not found.");
+                ImageType type;
+                var name = request.ImageType == "Poster" ? "Primary" : request.ImageType;
+                if (!Enum.TryParse(name, true, out type) || type != ImageType.Primary && type != ImageType.Banner && type != ImageType.Thumb && type != ImageType.Backdrop) throw new ArgumentException("Unsupported image type.");
+
+                var source = request.ImageUrl;
+                if (!string.IsNullOrEmpty(request.SourceItemId))
+                {
+                    var sourceItem = library.GetItemById(request.SourceItemId);
+                    ImageType sourceType;
+                    var sourceTypeName = string.IsNullOrEmpty(request.SourceImageType) ? name : request.SourceImageType == "Poster" ? "Primary" : request.SourceImageType;
+                    if (!Enum.TryParse(sourceTypeName, true, out sourceType)) throw new ArgumentException("Invalid source image type.");
+
+                    var requestedIndex = request.SourceImageIndex ?? request.ImageIndex ?? 0;
+                    var sourceInfo = sourceItem?.GetImageInfo(sourceType, requestedIndex);
+                    var sourcePathAvailable = sourceInfo != null && !string.IsNullOrEmpty(sourceInfo.Path) && fileSystem.FileExists(sourceInfo.Path);
+
+                    // Image indices can shift when Emby refreshes its image list between display and drop.
+                    // Resolve by the captured tag to preserve the image the user dragged.
+                    if (!string.IsNullOrEmpty(request.SourceImageTag) && sourceInfo != null && imageProcessor.GetImageCacheTag(sourceItem, sourceInfo) != request.SourceImageTag)
+                    {
+                        sourceInfo = null;
+                        sourcePathAvailable = false;
+                    }
+                    if (!sourcePathAvailable && !string.IsNullOrEmpty(request.SourceImageTag) && sourceItem != null)
+                    {
+                        for (var i = 0; i < 20; i++)
+                        {
+                            var candidate = sourceItem.GetImageInfo(sourceType, i);
+                            if (candidate == null || string.IsNullOrEmpty(candidate.Path) || !fileSystem.FileExists(candidate.Path)) continue;
+                            if (imageProcessor.GetImageCacheTag(sourceItem, candidate) != request.SourceImageTag) continue;
+                            sourceInfo = candidate;
+                            sourcePathAvailable = true;
+                            break;
+                        }
+                    }
+                    if (!sourcePathAvailable) throw new ArgumentException("The selected current source image is unavailable or has changed. Refresh the series images and try again.");
+                    source = sourceInfo.Path;
+                }
+                else
+                {
+                    Uri uri;
+                    if (!Uri.TryCreate(source, UriKind.Absolute, out uri) || uri.Scheme != "https" && uri.Scheme != "http") throw new ArgumentException("A valid HTTP(S) image URL is required.");
+                }
+
+                await providers.SaveImage(item, library.GetLibraryOptions(item), source, type, type == ImageType.Backdrop ? request.ImageIndex : 0, new long[0], new DirectoryService(logger, fileSystem), true, CancellationToken.None).ConfigureAwait(false);
+                item.UpdateToRepository(ItemUpdateType.ImageUpdate);
+                return new ApplyResult { Success = true, SeasonId = itemId, ImageType = request.ImageType };
+            }
+            catch (Exception ex) { logger.ErrorException("Apply failed. SeasonId={0}, ImageType={1}, Url={2}", ex, request.SeasonId, request.ImageUrl); throw; }
         }
 
         public object Delete(RemoveImageRequest request)
@@ -384,13 +518,15 @@ namespace ConsistentTVSeasonImages.Services
             logger.Debug("Remove image started. SeasonId={0}, ImageType={1}", request.SeasonId, request.ImageType);
             try
             {
-                var season = library.GetItemById(request.SeasonId) as Season;
-                if (season == null) throw new ArgumentException("Season not found.");
+                var itemId = request.SeriesId ?? request.SeasonId;
+                var season = library.GetItemById(itemId);
+                if (!(season is Series) && !(season is Season)) throw new ArgumentException("Series or season not found.");
                 ImageType type;
                 var name = request.ImageType == "Poster" ? "Primary" : request.ImageType;
-                if (!Enum.TryParse(name, true, out type) || type != ImageType.Primary && type != ImageType.Banner) throw new ArgumentException("ImageType must be Poster or Banner.");
-                if (!season.HasImage(type, 0)) throw new ArgumentException("The selected current image no longer exists.");
-                season.DeleteImage(type, 0);
+                if (!Enum.TryParse(name, true, out type) || type != ImageType.Primary && type != ImageType.Banner && type != ImageType.Thumb && type != ImageType.Backdrop) throw new ArgumentException("Unsupported image type.");
+                var imageIndex = request.ImageIndex ?? 0;
+                if (!season.HasImage(type, imageIndex)) throw new ArgumentException("The selected current image no longer exists.");
+                season.DeleteImage(type, imageIndex);
                 season.UpdateToRepository(ItemUpdateType.ImageUpdate);
                 logger.Info("Remove image completed. Season={0}, Id={1}, ImageType={2}", season.Name, request.SeasonId, type);
                 return new ApplyResult { Success = true, SeasonId = request.SeasonId, ImageType = request.ImageType };
@@ -418,6 +554,7 @@ namespace ConsistentTVSeasonImages.Services
                 MissingPosterIncludingSpecials = seasons.Any(x => !x.HasImage(ImageType.Primary, 0)),
                 MissingBanner = regularSeasons.Any(x => !x.HasImage(ImageType.Banner, 0)),
                 MissingBannerIncludingSpecials = seasons.Any(x => !x.HasImage(ImageType.Banner, 0)),
+                HasSeriesPoster = series.HasImage(ImageType.Primary, 0), HasSeriesThumb = series.HasImage(ImageType.Thumb, 0), HasSeriesBanner = series.HasImage(ImageType.Banner, 0), HasSeriesBackdrop = Enumerable.Range(0, 20).Any(i => series.HasImage(ImageType.Backdrop, i)),
                 Seasons = includeSeasons ? seasons.OrderBy(x => x.IndexNumber).Select(x => new SeasonSummary { Id = x.GetClientId(), Name = x.Name, Number = x.IndexNumber, CurrentPoster = x.HasImage(ImageType.Primary, 0), CurrentBanner = x.HasImage(ImageType.Banner, 0), CurrentPosterTag = ImageTag(x, ImageType.Primary), CurrentBannerTag = ImageTag(x, ImageType.Banner) }).ToList() : null
             };
         }
@@ -427,27 +564,33 @@ namespace ConsistentTVSeasonImages.Services
         private sealed class CacheReadResult { public List<RemoteImageInfo> Images { get; set; } public DateTime CreatedUtc { get; set; } public bool IsFresh { get; set; } }
         private sealed class ProviderGate { public SemaphoreSlim Lock { get; } = new SemaphoreSlim(1, 1); public DateTime NextRequestUtc { get; set; } public int ConsecutiveFailures { get; set; } public DateTime OpenUntilUtc { get; set; } }
         private sealed class ProviderCircuitOpenException : Exception { public int RetryAfterSeconds { get; } public ProviderCircuitOpenException(int seconds) : base("Provider requests are paused after repeated failures.") { RetryAfterSeconds = seconds; } }
-        private async Task<ProviderFetchResult> GetRemoteImages(Season season, bool includeAllLanguages, string correlationId, CancellationToken cancellationToken = default(CancellationToken))
+        private async Task<ProviderFetchResult> GetRemoteImages(BaseItem season, bool includeAllLanguages, string correlationId, CancellationToken cancellationToken = default(CancellationToken), bool forceRefresh = false)
         {
+            var isSeries = season is Series;
             var libraryOptions = library.GetLibraryOptions(season);
-            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => IsMovieDb(x.Name) || IsTvdb(x.Name) || string.Equals(x.GetType().FullName, "MovieDb.MovieDbSeasonImageProvider", StringComparison.Ordinal) || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, "TheMovieDb+TheTVDB", correlationId, cancellationToken).ConfigureAwait(false);
+            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => isSeries || IsMovieDb(x.Name) || IsTvdb(x.Name) || (x.GetType().FullName ?? string.Empty).IndexOf("MovieDb", StringComparison.OrdinalIgnoreCase) >= 0 || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, isSeries ? "Series artwork providers" : "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
             // These BaseItem helpers apply Emby's inheritance rules. Reading LibraryOptions or
             // ServerConfiguration directly can legitimately return blank even when Emby's image
             // picker has resolved a current language for this item.
             var language = FirstNonBlank(season.GetPreferredImageLanguage(libraryOptions), season.GetPreferredMetadataLanguage(libraryOptions), libraryOptions.PreferredImageLanguage, libraryOptions.PreferredMetadataLanguage, configuration.Configuration.PreferredMetadataLanguage, "en");
             var beforeFilter = fetched.Images.Count;
             var providerLanguages = LanguageSummary(fetched.Images);
-            fetched.Images = fetched.Images.Where(x => (x.Type == ImageType.Primary || x.Type == ImageType.Banner) && (includeAllLanguages || MatchesLanguage(x, language))).GroupBy(x => x.Url, StringComparer.OrdinalIgnoreCase).Select(x => x.First()).ToList();
+            var eligibleImages = fetched.Images.Where(x => x.Type == ImageType.Primary || x.Type == ImageType.Banner || isSeries && (x.Type == ImageType.Thumb || x.Type == ImageType.Backdrop)).ToList();
+            var languageMatches = eligibleImages.Where(x => includeAllLanguages || MatchesLanguage(x, language)).ToList();
+            logger.Debug("Series artwork provider results before language filtering. CorrelationId={0}, Item={1}, Id={2}, EffectiveLanguage={3}, AllLanguages={4}, Eligible={5}, TypeCounts={6}, ProviderTypeCounts={7}, Languages={8}", correlationId, season.Name, season.GetClientId(), language ?? "(none)", includeAllLanguages, eligibleImages.Count, ImageTypeCounts(eligibleImages), ProviderImageSummary(eligibleImages), LanguageSummary(eligibleImages));
+            var rejectedLanguageImages = eligibleImages.Except(languageMatches).ToList();
+            if (rejectedLanguageImages.Count > 0) logger.Debug("Provider images filtered by language. CorrelationId={0}, Item={1}, Id={2}, EffectiveLanguage={3}, Filtered={4}, Languages={5}, ProviderTypeCounts={6}", correlationId, season.Name, season.GetClientId(), language ?? "(none)", rejectedLanguageImages.Count, LanguageSummary(rejectedLanguageImages), ProviderImageSummary(rejectedLanguageImages));
+            fetched.Images = languageMatches.GroupBy(x => x.Url, StringComparer.OrdinalIgnoreCase).Select(x => x.First()).ToList();
             foreach (var diagnostic in fetched.Diagnostics)
             {
                 diagnostic.PosterCount = fetched.Images.Count(x => SameProvider(x.ProviderName, diagnostic.Provider) && x.Type == ImageType.Primary);
                 diagnostic.BannerCount = fetched.Images.Count(x => SameProvider(x.ProviderName, diagnostic.Provider) && x.Type == ImageType.Banner);
                 if ((diagnostic.Status == "Success" || diagnostic.Status == "Cached") && diagnostic.PosterCount + diagnostic.BannerCount == 0) { diagnostic.Status = "Empty"; diagnostic.Message = includeAllLanguages ? "Provider returned no images." : "Provider returned no images matching the selected language."; }
             }
-            logger.Debug("Provider image aggregation completed. Season={0}, Id={1}, IncludeAllLanguages={2}, EffectiveLanguage={3}, BeforeLanguageFilter={4}, AfterLanguageFilter={5}, ProviderLanguages={6}, Providers={7}, CacheHits={8}, CacheMisses={9}", season.Name, season.GetClientId(), includeAllLanguages, language ?? "(none)", beforeFilter, fetched.Images.Count, providerLanguages, ProviderSummary(fetched.Images), fetched.CacheHits, fetched.CacheMisses);
+            logger.Debug("Provider image aggregation completed. CorrelationId={0}, Item={1}, Id={2}, IsSeries={3}, IncludeAllLanguages={4}, EffectiveLanguage={5}, BeforeLanguageFilter={6}, AfterLanguageFilter={7}, ProviderLanguages={8}, ProviderCounts={9}, ProviderTypeCounts={10}, CacheHits={11}, CacheMisses={12}, ProviderMilliseconds={13}", correlationId, season.Name, season.GetClientId(), isSeries, includeAllLanguages, language ?? "(none)", beforeFilter, fetched.Images.Count, providerLanguages, ProviderSummary(fetched.Images), ProviderImageSummary(fetched.Images), fetched.CacheHits, fetched.CacheMisses, fetched.ProviderMilliseconds);
             return fetched;
         }
-        private async Task<ProviderFetchResult> GetRegisteredProviderImages(BaseItem item, MediaBrowser.Model.Configuration.LibraryOptions libraryOptions, Func<IRemoteImageProvider, bool> selector, string selectionName, string correlationId, CancellationToken cancellationToken)
+        private async Task<ProviderFetchResult> GetRegisteredProviderImages(BaseItem item, MediaBrowser.Model.Configuration.LibraryOptions libraryOptions, Func<IRemoteImageProvider, bool> selector, string selectionName, string correlationId, CancellationToken cancellationToken, bool forceRefresh = false)
         {
             var result = new ProviderFetchResult();
             var property = providers.GetType().GetProperty("ImageProviders");
@@ -468,11 +611,13 @@ namespace ConsistentTVSeasonImages.Services
                 {
                     var supports = provider.Supports(item);
                     var supportedTypes = supports ? provider.GetSupportedImages(item).ToArray() : new ImageType[0];
-                    if (!supports || !supportedTypes.Any(x => x == ImageType.Primary || x == ImageType.Banner)) continue;
+                    if (!supports || !supportedTypes.Any(x => x == ImageType.Primary || x == ImageType.Banner || item is Series && (x == ImageType.Thumb || x == ImageType.Backdrop))) { logger.Debug("Provider skipped for item. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, Supports={4}, SupportedTypes={5}, IsSeries={6}", correlationId, item.Name, item.GetClientId(), provider.Name, supports, string.Join(",", supportedTypes), item is Series); continue; }
+                    logger.Debug("Provider eligible for item. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, RuntimeType={4}, SupportedTypes={5}", correlationId, item.Name, item.GetClientId(), provider.Name, provider.GetType().FullName, string.Join(",", supportedTypes));
                     diagnostic = new ProviderDiagnostic { Provider = provider.Name, SupportsPosters = supportedTypes.Contains(ImageType.Primary), SupportsBanners = supportedTypes.Contains(ImageType.Banner) };
                     result.Diagnostics.Add(diagnostic);
                     var cached = await ReadCache(item, provider, libraryOptions).ConfigureAwait(false);
-                    if (cached != null && cached.IsFresh) { result.Images.AddRange(cached.Images); result.CacheHits++; diagnostic.Status = "Cached"; diagnostic.Message = "Loaded from the provider metadata cache."; diagnostic.Attempts = 0; continue; }
+                    if (cached != null && cached.IsFresh && !forceRefresh) { result.Images.AddRange(cached.Images); result.CacheHits++; diagnostic.Status = "Cached"; diagnostic.Message = "Loaded from the provider metadata cache."; diagnostic.Attempts = 0; logger.Debug("Using fresh provider cache entry. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, AgeMinutes={4:F1}, Results={5}, TypeCounts={6}, ProviderTypeCounts={7}", correlationId, item.Name, item.GetClientId(), provider.Name, (DateTime.UtcNow - cached.CreatedUtc).TotalMinutes, cached.Images.Count, ImageTypeCounts(cached.Images), ProviderImageSummary(cached.Images)); continue; }
+                    if (cached != null && cached.IsFresh && forceRefresh) logger.Debug("Bypassing fresh provider cache at user request. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, AgeMinutes={4:F1}, CachedResults={5}, CachedTypeCounts={6}", correlationId, item.Name, item.GetClientId(), provider.Name, (DateTime.UtcNow - cached.CreatedUtc).TotalMinutes, cached.Images.Count, ImageTypeCounts(cached.Images));
                     result.CacheMisses++;
                     var timer = Stopwatch.StartNew();
                     Exception lastError = null;
@@ -480,13 +625,13 @@ namespace ConsistentTVSeasonImages.Services
                     for (var attempt = 1; attempt <= MaximumProviderAttempts; attempt++)
                     {
                         diagnostic.Attempts = attempt;
-                        try { matching = await InvokeProvider(provider, item, libraryOptions, cancellationToken).ConfigureAwait(false); lastError = null; break; }
+                        try { matching = await InvokeProvider(provider, item, libraryOptions, correlationId, forceRefresh, cancellationToken).ConfigureAwait(false); lastError = null; break; }
                         catch (Exception ex)
                         {
                             if (cancellationToken.IsCancellationRequested) throw;
                             lastError = ex;
                             var transient = IsTransient(ex);
-                            logger.Debug("Provider attempt failed. CorrelationId={0}, Item={1}, Provider={2}, Attempt={3}, Transient={4}, Error={5}", correlationId, item.Name, provider.Name, attempt, transient, FlattenMessage(ex));
+                            logger.Debug("Provider attempt failed. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, Attempt={4}/{5}, ElapsedMs={6}, Transient={7}, ExceptionType={8}, Error={9}", correlationId, item.Name, item.GetClientId(), provider.Name, attempt, MaximumProviderAttempts, timer.ElapsedMilliseconds, transient, ex.GetType().FullName, FlattenMessage(ex));
                             if (!transient || attempt == MaximumProviderAttempts || ex is ProviderCircuitOpenException) break;
                             var retryAfter = TryGetRetryAfterSeconds(ex);
                             await Task.Delay(TimeSpan.FromSeconds(retryAfter.HasValue ? Math.Min(120, Math.Max(1, retryAfter.Value)) : attempt == 1 ? 1 : 3), cancellationToken).ConfigureAwait(false);
@@ -497,13 +642,14 @@ namespace ConsistentTVSeasonImages.Services
                     {
                         result.Images.AddRange(matching); await WriteCache(item, provider, libraryOptions, matching).ConfigureAwait(false);
                         diagnostic.Status = matching.Count == 0 ? "Empty" : "Success"; diagnostic.Message = matching.Count == 0 ? "Provider returned no images." : "Provider responded normally.";
+                        logger.Debug("Provider response image breakdown. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, Attempts={4}, ElapsedMs={5}, Results={6}, TypeCounts={7}, ProviderTypeCounts={8}, Languages={9}", correlationId, item.Name, item.GetClientId(), provider.Name, diagnostic.Attempts, timer.ElapsedMilliseconds, matching.Count, ImageTypeCounts(matching), ProviderImageSummary(matching), LanguageSummary(matching));
                         if (diagnostic.Attempts > 1) logger.Info("Provider recovered after retry. CorrelationId={0}, Item={1}, Provider={2}, Results={3}, Attempts={4}, ElapsedMs={5}", correlationId, item.Name, provider.Name, matching.Count, diagnostic.Attempts, timer.ElapsedMilliseconds);
                         else logger.Debug("Registered provider invocation completed. CorrelationId={0}, Item={1}, Provider={2}, Results={3}, Attempts={4}, ElapsedMs={5}", correlationId, item.Name, provider.Name, matching.Count, diagnostic.Attempts, timer.ElapsedMilliseconds);
                     }
                     else
                     {
                         ClassifyFailure(lastError, diagnostic);
-                        if (cached != null) { result.Images.AddRange(cached.Images); diagnostic.UsedStaleCache = true; diagnostic.StaleCacheAgeHours = (DateTime.UtcNow - cached.CreatedUtc).TotalHours; diagnostic.Message += " Showing stale cached results."; }
+                        if (cached != null) { result.Images.AddRange(cached.Images); diagnostic.UsedStaleCache = true; diagnostic.StaleCacheAgeHours = (DateTime.UtcNow - cached.CreatedUtc).TotalHours; diagnostic.Message += " Showing stale cached results."; logger.Debug("Using stale provider cache after request failure. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, AgeHours={4:F1}, Results={5}, TypeCounts={6}, ProviderTypeCounts={7}, FailureStatus={8}", correlationId, item.Name, item.GetClientId(), provider.Name, diagnostic.StaleCacheAgeHours, cached.Images.Count, ImageTypeCounts(cached.Images), ProviderImageSummary(cached.Images), diagnostic.Status); }
                         logger.ErrorException("Registered provider invocation failed. CorrelationId={0}, Item={1}, Provider={2}, Status={3}, Attempts={4}, UsedStaleCache={5}", lastError, correlationId, item.Name, provider.Name, diagnostic.Status, diagnostic.Attempts, diagnostic.UsedStaleCache);
                     }
                 }
@@ -517,7 +663,7 @@ namespace ConsistentTVSeasonImages.Services
             }
             return result;
         }
-        private async Task<List<RemoteImageInfo>> InvokeProvider(IRemoteImageProvider provider, BaseItem item, MediaBrowser.Model.Configuration.LibraryOptions libraryOptions, CancellationToken cancellationToken)
+        private async Task<List<RemoteImageInfo>> InvokeProvider(IRemoteImageProvider provider, BaseItem item, MediaBrowser.Model.Configuration.LibraryOptions libraryOptions, string correlationId, bool forceRefresh, CancellationToken cancellationToken)
         {
             var gateKey = provider.GetType().AssemblyQualifiedName ?? provider.Name;
             var gate = ProviderGates.GetOrAdd(gateKey, _ => new ProviderGate());
@@ -534,6 +680,8 @@ namespace ConsistentTVSeasonImages.Services
                     using (var timeout = new CancellationTokenSource(ProviderTimeout))
                     using (var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token))
                     {
+                        var providerCall = Stopwatch.StartNew();
+                        logger.Debug("Remote image provider request started. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, RuntimeType={4}, ProviderIds={5}, PreferredImageLanguage={6}, PreferredMetadataLanguage={7}, RefreshProviders={8}, TimeoutSeconds={9}", correlationId, item.Name, item.GetClientId(), provider.Name, provider.GetType().FullName, string.Join(",", item.ProviderIds.OrderBy(x => x.Key).Select(x => x.Key + "=" + x.Value)), libraryOptions.PreferredImageLanguage ?? "(none)", libraryOptions.PreferredMetadataLanguage ?? "(none)", forceRefresh, ProviderTimeout.TotalSeconds);
                         IEnumerable<RemoteImageInfo> fetched;
                         if (provider is IRemoteImageProviderWithOptions withOptions)
                         {
@@ -542,7 +690,11 @@ namespace ConsistentTVSeasonImages.Services
                         }
                         else fetched = await provider.GetImages(item, libraryOptions, cancellation.Token).ConfigureAwait(false);
                         gate.ConsecutiveFailures = 0; gate.OpenUntilUtc = DateTime.MinValue;
-                        return (fetched ?? Enumerable.Empty<RemoteImageInfo>()).Where(x => x.Type == ImageType.Primary || x.Type == ImageType.Banner).ToList();
+                        var allImages = (fetched ?? Enumerable.Empty<RemoteImageInfo>()).ToList();
+                        var relevantImages = allImages.Where(x => x.Type == ImageType.Primary || x.Type == ImageType.Banner || item is Series && (x.Type == ImageType.Thumb || x.Type == ImageType.Backdrop)).ToList();
+                        providerCall.Stop();
+                        logger.Debug("Remote image provider response received. CorrelationId={0}, Item={1}, Id={2}, Provider={3}, RuntimeType={4}, ElapsedMs={5}, AllResults={6}, AllTypeCounts={7}, RelevantResults={8}, RelevantTypeCounts={9}, Images={10}", correlationId, item.Name, item.GetClientId(), provider.Name, provider.GetType().FullName, providerCall.ElapsedMilliseconds, allImages.Count, ImageTypeCounts(allImages), relevantImages.Count, ImageTypeCounts(relevantImages), RemoteImageDetails(allImages));
+                        return relevantImages;
                     }
                 }
                 catch
@@ -654,8 +806,10 @@ namespace ConsistentTVSeasonImages.Services
                 var entry = json.DeserializeFromFile<ProviderImageCacheEntry>(path);
                 if (entry == null) return null;
                 var age = DateTime.UtcNow - entry.CreatedUtc;
-                var fresh = age < CacheLifetime;
-                logger.Debug("Provider image cache {0}. Item={1}, Provider={2}, AgeHours={3:F1}, Results={4}", fresh ? "hit" : "stale", item.Name, provider.Name, age.TotalHours, entry.Images == null ? 0 : entry.Images.Count);
+                var imageCount = entry.Images == null ? 0 : entry.Images.Count;
+                var lifetime = item is Series ? SeriesCacheLifetime : CacheLifetime;
+                var fresh = age < lifetime;
+                logger.Debug("Provider image cache {0}. Item={1}, Id={2}, Provider={3}, AgeMinutes={4:F1}, LifetimeMinutes={5}, Results={6}, TypeCounts={7}, ProviderTypeCounts={8}", fresh ? "hit" : "stale", item.Name, item.GetClientId(), provider.Name, age.TotalMinutes, lifetime.TotalMinutes, imageCount, ImageTypeCounts(entry.Images ?? new List<CachedRemoteImage>()), CachedProviderImageSummary(entry.Images));
                 return new CacheReadResult { CreatedUtc = entry.CreatedUtc, IsFresh = fresh, Images = (entry.Images ?? new List<CachedRemoteImage>()).Select(FromCached).ToList() };
             }
             catch (Exception ex) { logger.Warn("Provider image cache read failed; fetching fresh. Path={0}, Error={1}", path, ex.Message); return null; }
@@ -688,18 +842,28 @@ namespace ConsistentTVSeasonImages.Services
             var groups = images.GroupBy(x => x.ProviderName ?? "(unknown)").Select(x => x.Key + "=" + x.Count()).ToArray();
             return groups.Length == 0 ? "(none)" : string.Join(",", groups);
         }
+        private static string ImageTypeCounts(IEnumerable<RemoteImageInfo> images) { return string.Join(",", images.GroupBy(x => x.Type).Select(x => x.Key + "=" + x.Count())); }
+        private static string ProviderImageSummary(IEnumerable<RemoteImageInfo> images) { return string.Join(";", images.GroupBy(x => new { Provider = x.ProviderName ?? "(unknown)", x.Type }).Select(x => x.Key.Provider + "/" + x.Key.Type + "=" + x.Count())); }
+        private static string RemoteImageDetails(IEnumerable<RemoteImageInfo> images) { return string.Join(" || ", images.Select(x => "Provider=" + (x.ProviderName ?? "(unknown)") + ",Type=" + x.Type + ",Language=" + (x.Language ?? "(none)") + ",Size=" + (x.Width.HasValue ? x.Width.Value.ToString() : "?") + "x" + (x.Height.HasValue ? x.Height.Value.ToString() : "?") + ",Url=" + SafeImageUrl(x.Url))); }
+        private static string SafeImageUrl(string value) { if (string.IsNullOrWhiteSpace(value)) return "(none)"; Uri uri; if (!Uri.TryCreate(value, UriKind.Absolute, out uri)) return value; var builder = new UriBuilder(uri) { Query = string.Empty, Fragment = string.Empty }; return builder.Uri.ToString(); }
+        private static string ImageTypeCounts(IEnumerable<CachedRemoteImage> images) { return string.Join(",", (images ?? Enumerable.Empty<CachedRemoteImage>()).GroupBy(x => x.Type).Select(x => x.Key + "=" + x.Count())); }
+        private static string CachedProviderImageSummary(IEnumerable<CachedRemoteImage> images) { return string.Join(";", (images ?? Enumerable.Empty<CachedRemoteImage>()).GroupBy(x => new { Provider = x.ProviderName ?? "(unknown)", x.Type }).Select(x => x.Key.Provider + "/" + x.Key.Type + "=" + x.Count())); }
         private void LogAvailableProviders(string itemKind, BaseItem item)
         {
             var available = providers.GetRemoteImageProviderInfo(item, library.GetLibraryOptions(item)).ToArray();
             if (available.Length == 0) { logger.Warn("No remote image fetchers registered. ItemKind={0}, Name={1}, Id={2}", itemKind, item.Name, item.GetClientId()); return; }
             foreach (var provider in available) logger.Debug("Remote image fetcher available. ItemKind={0}, Name={1}, Id={2}, Fetcher={3}, Supported={4}", itemKind, item.Name, item.GetClientId(), provider.Name, string.Join(",", provider.SupportedImages));
         }
-        private string ImageTag(BaseItem item, ImageType type) { var info = item.GetImageInfo(type, 0); return info == null ? null : imageProcessor.GetImageCacheTag(item, info); }
-        private static string CurrentImageUrl(BaseItem item, ImageType type, string tag) { return item.HasImage(type, 0) ? "/Items/" + item.GetClientId() + "/Images/" + type + "?tag=" + Uri.EscapeDataString(tag ?? string.Empty) + "&quality=90" : null; }
+        private string ImageTag(BaseItem item, ImageType type) { return ImageTag(item, type, 0); }
+        private string ImageTag(BaseItem item, ImageType type, int index) { var info = item.GetImageInfo(type, index); return info == null ? null : imageProcessor.GetImageCacheTag(item, info); }
+        private static string CurrentImageUrl(BaseItem item, ImageType type, string tag) { return CurrentImageUrl(item, type, tag, 0); }
+        private static string CurrentImageUrl(BaseItem item, ImageType type, string tag, int index) { return item.HasImage(type, index) ? "/Items/" + item.GetClientId() + "/Images/" + type + (index > 0 ? "/" + index : string.Empty) + "?tag=" + Uri.EscapeDataString(tag ?? string.Empty) + "&quality=90" : null; }
         private static List<ImageResult> DistinctImages(IEnumerable<ImageResult> images) { return images.Where(x => !string.IsNullOrWhiteSpace(x.Url)).GroupBy(x => x.Url, StringComparer.OrdinalIgnoreCase).Select(x => x.First()).ToList(); }
         private void LogProviderCounts(Season season, IEnumerable<ImageResult> images) { foreach (var group in images.GroupBy(x => new { x.Provider, x.Type })) logger.Debug("Fetcher result. Season={0}, Fetcher={1}, Type={2}, Count={3}", season.Name, group.Key.Provider ?? "(unknown)", group.Key.Type, group.Count()); }
         private static string LocalImageUrl(BaseItem item, ImageType type) { return item.HasImage(type, 0) ? "/Items/" + item.GetClientId() + "/Images/" + type : null; }
-        private static List<ImageResult> Map(IEnumerable<RemoteImageInfo> images, ImageType type) { return images.Where(i => i.Type == type).Select(i => new ImageResult { Url = i.Url, ThumbnailUrl = i.ThumbnailUrl ?? i.Url, Type = type == ImageType.Primary ? "Poster" : "Banner", Provider = i.ProviderName, Width = i.Width, Height = i.Height }).ToList(); }
+        private List<ImageResult> LocalImages(BaseItem item, ImageType type) { var result = new List<ImageResult>(); for (var i = 0; i < 20; i++) { var info = item.GetImageInfo(type, i); if (info == null || string.IsNullOrWhiteSpace(info.Path)) continue; var tag = imageProcessor.GetImageCacheTag(item, info); var url = CurrentImageUrl(item, type, tag, i); if (url != null) result.Add(new ImageResult { Url = url, ThumbnailUrl = url, Type = type == ImageType.Primary ? "Poster" : type.ToString(), Provider = "Current", Current = true, ImageItemId = item.GetClientId(), Index = i, ImageTag = tag }); } return result; }
+        private static List<ImageResult> Map(IEnumerable<RemoteImageInfo> images, ImageType type) { return Map(images, type, type == ImageType.Primary ? "Poster" : type.ToString()); }
+        private static List<ImageResult> Map(IEnumerable<RemoteImageInfo> images, ImageType type, string name) { return images.Where(i => i.Type == type).Select(i => new ImageResult { Url = i.Url, ThumbnailUrl = i.ThumbnailUrl ?? i.Url, Type = name, Provider = i.ProviderName, Width = i.Width, Height = i.Height }).ToList(); }
     }
 
 }

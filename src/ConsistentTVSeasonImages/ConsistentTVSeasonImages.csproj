@@ -1,13 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>ConsistentTVSeasonImages</AssemblyName>
     <RootNamespace>ConsistentTVSeasonImages</RootNamespace>
     <LangVersion>latest</LangVersion>
-		<Version>0.1.1.0</Version>
-		<AssemblyVersion>0.1.1.0</AssemblyVersion>
-		<FileVersion>0.1.1.0</FileVersion>
+		<Version>0.1.2.20</Version>
+		<AssemblyVersion>0.1.2.20</AssemblyVersion>
+		<FileVersion>0.1.2.20</FileVersion>
 
     <Nullable>annotations</Nullable>
     <GenerateDependencyFile>false</GenerateDependencyFile>
