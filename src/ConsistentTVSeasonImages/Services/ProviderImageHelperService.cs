@@ -140,6 +140,7 @@ namespace ConsistentTVSeasonImages.Services
                         || filter == "missingbanner" && s.MissingBanner))
                     .OrderBy(s => s.Name).ToList();
                 var items = matching.Skip(startIndex).Take(limit).ToList();
+                logger.Info("Discover filter members. Level={0}, Filter={1}, Total={2}, StartIndex={3}, Returned={4}, First10={5}", level, filter, matching.Count, startIndex, items.Count, string.Join(" | ", items.Take(10).Select(x => x.Name)));
                 if (filter == "availableposter" || filter == "availablebanner")
                 {
                     logger.Info("Available discovery evaluated. RequestedType={0}, MatchedShows={1}, ReturnedShows={2}", string.Join(",", availableTypes), matching.Count, items.Count);
