@@ -633,7 +633,7 @@ namespace ConsistentTVSeasonImages.Services
         {
             var isSeries = season is Series;
             var libraryOptions = library.GetLibraryOptions(season);
-            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => IsMovieDb(x.Name) || IsTvdb(x.Name) || (x.GetType().FullName ?? string.Empty).IndexOf("MovieDb", StringComparison.OrdinalIgnoreCase) >= 0 || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
+            var fetched = await GetRegisteredProviderImages(season, libraryOptions, IsAllowedImageProvider, "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
             // These BaseItem helpers apply Emby's inheritance rules. Reading LibraryOptions or
             // ServerConfiguration directly can legitimately return blank even when Emby's image
             // picker has resolved a current language for this item.
@@ -903,6 +903,17 @@ namespace ConsistentTVSeasonImages.Services
         private static bool IsTvdb(string providerName)
         {
             return !string.IsNullOrWhiteSpace(providerName) && providerName.IndexOf("TVDB", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        private static bool IsAllowedImageProvider(IRemoteImageProvider provider)
+        {
+            var name = provider.Name ?? string.Empty;
+            var type = provider.GetType().FullName ?? string.Empty;
+            return string.Equals(name, "TheMovieDb", StringComparison.OrdinalIgnoreCase)
+                && type.StartsWith("MovieDb.", StringComparison.OrdinalIgnoreCase)
+                && (type.IndexOf("SeriesImageProvider", StringComparison.OrdinalIgnoreCase) >= 0 || type.IndexOf("SeasonImageProvider", StringComparison.OrdinalIgnoreCase) >= 0)
+                || string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
+                && type.StartsWith("Tvdb.", StringComparison.OrdinalIgnoreCase)
+                && (type.IndexOf("SeriesImageProvider", StringComparison.OrdinalIgnoreCase) >= 0 || type.IndexOf("SeasonImageProvider", StringComparison.OrdinalIgnoreCase) >= 0);
         }
         private static string ProviderSummary(IEnumerable<RemoteImageInfo> images)
         {
