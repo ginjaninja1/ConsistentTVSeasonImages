@@ -633,7 +633,7 @@ namespace ConsistentTVSeasonImages.Services
         {
             var isSeries = season is Series;
             var libraryOptions = library.GetLibraryOptions(season);
-            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => isSeries || IsMovieDb(x.Name) || IsTvdb(x.Name) || (x.GetType().FullName ?? string.Empty).IndexOf("MovieDb", StringComparison.OrdinalIgnoreCase) >= 0 || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, isSeries ? "Series artwork providers" : "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
+            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => IsMovieDb(x.Name) || IsTvdb(x.Name) || (x.GetType().FullName ?? string.Empty).IndexOf("MovieDb", StringComparison.OrdinalIgnoreCase) >= 0 || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, isSeries ? "Series TheMovieDb+TheTVDB" : "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
             // These BaseItem helpers apply Emby's inheritance rules. Reading LibraryOptions or
             // ServerConfiguration directly can legitimately return blank even when Emby's image
             // picker has resolved a current language for this item.
