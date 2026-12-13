@@ -633,14 +633,16 @@ namespace ConsistentTVSeasonImages.Services
         {
             var isSeries = season is Series;
             var libraryOptions = library.GetLibraryOptions(season);
-            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => IsMovieDb(x.Name) || IsTvdb(x.Name) || (x.GetType().FullName ?? string.Empty).IndexOf("MovieDb", StringComparison.OrdinalIgnoreCase) >= 0 || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, isSeries ? "Series TheMovieDb+TheTVDB" : "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
+            var fetched = await GetRegisteredProviderImages(season, libraryOptions, x => IsMovieDb(x.Name) || IsTvdb(x.Name) || (x.GetType().FullName ?? string.Empty).IndexOf("MovieDb", StringComparison.OrdinalIgnoreCase) >= 0 || (x.GetType().FullName ?? string.Empty).IndexOf("Tvdb", StringComparison.OrdinalIgnoreCase) >= 0, "TheMovieDb+TheTVDB", correlationId, cancellationToken, forceRefresh).ConfigureAwait(false);
             // These BaseItem helpers apply Emby's inheritance rules. Reading LibraryOptions or
             // ServerConfiguration directly can legitimately return blank even when Emby's image
             // picker has resolved a current language for this item.
             var language = FirstNonBlank(season.GetPreferredImageLanguage(libraryOptions), season.GetPreferredMetadataLanguage(libraryOptions), libraryOptions.PreferredImageLanguage, libraryOptions.PreferredMetadataLanguage, configuration.Configuration.PreferredMetadataLanguage, "en");
             var beforeFilter = fetched.Images.Count;
             var providerLanguages = LanguageSummary(fetched.Images);
-            var eligibleImages = fetched.Images.Where(x => x.Type == ImageType.Primary || x.Type == ImageType.Banner || isSeries && (x.Type == ImageType.Thumb || x.Type == ImageType.Backdrop)).ToList();
+            var eligibleImages = fetched.Images.Where(x => (x.Type == ImageType.Primary || x.Type == ImageType.Banner || isSeries && (x.Type == ImageType.Thumb || x.Type == ImageType.Backdrop)) && (!isSeries || IsMovieDb(x.ProviderName) || IsTvdb(x.ProviderName))).ToList();
+            var excludedProviderImages = fetched.Images.Except(eligibleImages).Where(x => x.Type == ImageType.Primary || x.Type == ImageType.Banner || isSeries && (x.Type == ImageType.Thumb || x.Type == ImageType.Backdrop)).ToList();
+            if (excludedProviderImages.Count > 0) logger.Warn("Series artwork excluded results from non-TMDB/TVDB providers. CorrelationId={0}, Item={1}, Id={2}, Excluded={3}", correlationId, season.Name, season.GetClientId(), ProviderImageSummary(excludedProviderImages));
             var languageMatches = eligibleImages.Where(x => includeAllLanguages || MatchesLanguage(x, language)).ToList();
             logger.Debug("Series artwork provider results before language filtering. CorrelationId={0}, Item={1}, Id={2}, EffectiveLanguage={3}, AllLanguages={4}, Eligible={5}, TypeCounts={6}, ProviderTypeCounts={7}, Languages={8}", correlationId, season.Name, season.GetClientId(), language ?? "(none)", includeAllLanguages, eligibleImages.Count, ImageTypeCounts(eligibleImages), ProviderImageSummary(eligibleImages), LanguageSummary(eligibleImages));
             var rejectedLanguageImages = eligibleImages.Except(languageMatches).ToList();
