@@ -116,23 +116,19 @@ define(['connectionManager'], function(connectionManager) {
             return String(v || '').replace(/^http:/i, 'https:');
         }
 
-        function groupInputs(group) {
-            return Array.prototype.slice.call(group.querySelectorAll('input[type="checkbox"]'));
+        function setSelection(select, values) {
+            select._totalRecordCount = null;
+            select.setValues(values, false);
         }
 
-        function checkedValues(group) {
-            return groupInputs(group).filter(function(input) {
-                return input.checked;
-            }).map(function(input) {
-                return input.value;
-            });
-        }
-
-        function setCheckedValues(group, csv) {
+        function csvValues(select, csv) {
             var values = String(csv || '').split(',');
-            groupInputs(group).forEach(function(input) {
-                input.checked = values.indexOf(input.value) >= 0;
-            });
+            return Array.prototype.map.call(select.options, function(option) {
+                    return option.value;
+                })
+                .filter(function(value) {
+                    return values.indexOf(value) >= 0;
+                });
         }
 
         function settingValue(result, name, fallback) {
@@ -156,20 +152,29 @@ define(['connectionManager'], function(connectionManager) {
             season: ['poster', 'banner'],
             series: ['poster', 'thumb', 'banner', 'backdrop']
         };
+        var layoutNames = {
+            poster: 'Poster',
+            thumb: 'Thumb',
+            banner: 'Banner',
+            backdrop: 'Backdrop'
+        };
 
         function currentLevel() {
             return page.querySelector('#ctsiLevel').value;
         }
 
-        function layoutGroup() {
+        function layoutSelect() {
             return page.querySelector('#ctsiLayout');
         }
 
         function selectedLayouts() {
-            var allowed = layoutTypes[currentLevel()];
-            return checkedValues(layoutGroup()).filter(function(value) {
-                return allowed.indexOf(value) >= 0;
-            });
+            var allowed = layoutTypes[currentLevel()],
+                values = (layoutSelect().getValues() || []).filter(function(value) {
+                    return allowed.indexOf(value) >= 0;
+                });
+            return values.length ? allowed.filter(function(value) {
+                return values.indexOf(value) >= 0;
+            }) : allowed.slice();
         }
 
         function layoutValue() {
@@ -177,16 +182,19 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function applyLayoutPreference(level) {
-            var allowed = layoutTypes[level],
-                values = layoutPreferences[level].split(',').filter(function(value) {
-                    return allowed.indexOf(value) >= 0;
-                });
+            var select = layoutSelect(),
+                allowed = layoutTypes[level];
+            select.innerHTML = allowed.map(function(value) {
+                return '<option value="' + value + '">' + layoutNames[value] + '</option>';
+            }).join('');
+            var values = csvValues(select, layoutPreferences[level]);
             if (!values.length) values = allowed.slice();
             layoutPreferences[level] = values.join(',');
-            setCheckedValues(layoutGroup(), layoutPreferences[level]);
-            layoutGroup().querySelectorAll('[data-level]').forEach(function(option) {
-                option.hidden = option.dataset.level !== level;
-            });
+            setSelection(select, values.length === allowed.length ? [] : values);
+        }
+
+        function includeAllLanguages() {
+            return page.querySelector('#ctsiOptions').getValues().indexOf('languages') >= 0;
         }
 
         function currentShowQueryKey(ignoreSearch) {
@@ -256,7 +264,7 @@ define(['connectionManager'], function(connectionManager) {
                 Level: page.querySelector('#ctsiLevel').value,
                 Filter: page.querySelector('#ctsiFilter').value,
                 AvailableType: layoutValue(),
-                IncludeAllLanguages: page.querySelector('#ctsiAllLanguages').checked,
+                IncludeAllLanguages: includeAllLanguages(),
                 Search: searchValue,
                 StartIndex: start,
                 Limit: 50
@@ -580,7 +588,7 @@ define(['connectionManager'], function(connectionManager) {
                         return request('Fetch', {
                             SeriesId: state.data.SeriesId,
                             SeriesOnly: true,
-                            IncludeAllLanguages: page.querySelector('#ctsiAllLanguages').checked
+                            IncludeAllLanguages: includeAllLanguages()
                         });
                     }).then(function(data) {
                         state.data.SeriesArtwork = data.SeriesArtwork;
@@ -1009,7 +1017,7 @@ define(['connectionManager'], function(connectionManager) {
         function fetchArgs(seriesId, seasonId) {
             var args = {
                 SeriesId: seriesId,
-                IncludeAllLanguages: page.querySelector('#ctsiAllLanguages').checked
+                IncludeAllLanguages: includeAllLanguages()
             };
             if (seasonId) args.SeasonId = seasonId;
             return args;
@@ -1139,7 +1147,7 @@ define(['connectionManager'], function(connectionManager) {
                 request('Fetch', {
                     SeriesId: show.Id,
                     SeriesOnly: true,
-                    IncludeAllLanguages: page.querySelector('#ctsiAllLanguages').checked,
+                    IncludeAllLanguages: includeAllLanguages(),
                     RefreshProviders: true
                 }).then(function(data) {
                     if (generation === state.showLoadGeneration) {
@@ -1542,12 +1550,12 @@ define(['connectionManager'], function(connectionManager) {
         function refreshAvailableCounts(force) {
             var generation = state.availabilityGeneration = (state.availabilityGeneration || 0) + 1,
                 level = page.querySelector('#ctsiLevel').value,
-                allLanguages = page.querySelector('#ctsiAllLanguages').checked;
+                allLanguages = includeAllLanguages();
             return request('Availability', {
                 RefreshLiveState: !!force,
                 IncludeAllLanguages: allLanguages
             }).then(function(x) {
-                if (generation === state.availabilityGeneration && level === page.querySelector('#ctsiLevel').value && allLanguages === page.querySelector('#ctsiAllLanguages').checked) {
+                if (generation === state.availabilityGeneration && level === page.querySelector('#ctsiLevel').value && allLanguages === includeAllLanguages()) {
                     state.availability = x;
                     updateAvailableOption();
                 }
@@ -1555,19 +1563,34 @@ define(['connectionManager'], function(connectionManager) {
             });
         }
 
-        function availabilityStatus(force) {
-            refreshAvailableCounts(!!force).then(function(x) {
-                if (x.Building && !page.classList.contains('ctsi-loading')) page.querySelector('#ctsiStatus').textContent = 'Available cache building: ' + Number(x.Progress || 0).toFixed(0) + '%, continue using plugin as normal.';
-                if (page.querySelector('#ctsiFilter').value !== 'all') discover(true, true);
-                setTimeout(function() {
-                    availabilityStatus(true);
-                }, 15000);
-            }).catch(function() {
-                setTimeout(function() {
-                    availabilityStatus(true);
-                }, 15000);
-            });
+        var availabilityPoll = null;
+
+        function startAvailabilityPolling() {
+            if (availabilityPoll) return;
+            var poll = availabilityPoll = {
+                timer: 0
+            };
+            (function tick() {
+                refreshAvailableCounts(true).then(function(x) {
+                    if (poll !== availabilityPoll) return;
+                    if (x.Building && !page.classList.contains('ctsi-loading')) page.querySelector('#ctsiStatus').textContent = 'Available cache building: ' + Number(x.Progress || 0).toFixed(0) + '%, continue using plugin as normal.';
+                    if (page.querySelector('#ctsiFilter').value !== 'all') discover(true, true);
+                }).catch(function(error) {
+                    console.warn('Availability poll failed:', error);
+                }).then(function() {
+                    if (poll === availabilityPoll) poll.timer = setTimeout(tick, 15000);
+                });
+            })();
         }
+
+        function stopAvailabilityPolling() {
+            if (!availabilityPoll) return;
+            clearTimeout(availabilityPoll.timer);
+            availabilityPoll = null;
+        }
+        page.addEventListener('viewshow', startAvailabilityPolling);
+        page.addEventListener('viewhide', stopAvailabilityPolling);
+        page.addEventListener('viewdestroy', stopAvailabilityPolling);
         page.querySelector('#ctsiFilter').addEventListener('change', function() {
             search.value = '';
             state.searchSuggesting = false;
@@ -1631,15 +1654,9 @@ define(['connectionManager'], function(connectionManager) {
         });
 
 
-        layoutGroup().addEventListener('change', function(e) {
-            var level = currentLevel(),
-                values = selectedLayouts();
-            if (!values.length) {
-                e.target.checked = true;
-                toast('At least one image type must be displayed.');
-                return;
-            }
-            layoutPreferences[level] = values.join(',');
+        layoutSelect().addEventListener('change', function() {
+            var level = currentLevel();
+            layoutPreferences[level] = layoutValue();
             post('Settings', level === 'series' ? {
                     ArtworkLayoutSeries: layoutPreferences.series
                 } : {
@@ -1651,46 +1668,49 @@ define(['connectionManager'], function(connectionManager) {
             render();
             updateAvailableOption();
         });
-        var notificationGroups = Array.prototype.slice.call(page.querySelectorAll('[data-setting]'));
-        notificationGroups.forEach(function(group) {
-            var saved = '';
-            group.loadValue = function(value) {
-                saved = value;
-                setCheckedValues(group, value);
+
+        var notificationSelects = Array.prototype.slice.call(page.querySelectorAll('select[data-setting]'));
+        notificationSelects.forEach(function(select) {
+            var saved = [],
+                latest = 0,
+                queue = Promise.resolve();
+            select.loadValue = function(csv) {
+                saved = csvValues(select, csv);
+                setSelection(select, saved);
             };
-            group.addEventListener('change', function() {
-                var name = group.dataset.setting,
-                    requested = checkedValues(group).join(','),
+            select.addEventListener('change', function() {
+                var name = select.dataset.setting,
+                    request = ++latest,
+                    values = select.getValues().slice(),
                     body = {};
-                body[name] = requested;
-                group.disabled = true;
-                post('Settings', body).then(function(result) {
-                    group.loadValue(settingValue(result, name, requested));
-                    toast('Notification preference saved.');
-                }).catch(function(error) {
-                    group.loadValue(saved);
-                    toast('Could not save notification preference: ' + (error.message || error));
+                body[name] = values.join(',');
+                queue = queue.then(function() {
+                    return post('Settings', body);
                 }).then(function() {
-                    group.disabled = false;
+                    saved = values;
+                    if (request === latest) toast('Notification preference saved.');
+                }).catch(function(error) {
+                    if (request === latest) setSelection(select, saved);
+                    toast('Could not save notification preference: ' + (error.message || error));
                 });
             });
         });
 
-        page.querySelector('#ctsiLabels').addEventListener('change', function() {
-            page.classList.toggle('ctsi-hide-labels', !this.checked);
+        var appliedAllLanguages = false;
+        page.querySelector('#ctsiOptions').addEventListener('change', function() {
+            page.classList.toggle('ctsi-hide-labels', this.getValues().indexOf('labels') < 0);
+            var allLanguages = includeAllLanguages();
+            if (allLanguages === appliedAllLanguages) return;
+            appliedAllLanguages = allLanguages;
+            if (!state.data) return;
+            setLoading(true, allLanguages ? 'Showing cached images in all languages…' : 'Filtering cached images to the current language…');
+            refreshData().then(function() {
+                setLoading(false, 'Language filter updated from the provider cache.');
+            }).catch(function(e) {
+                setLoading(false, 'Language refresh failed.');
+                toast('Language refresh failed: ' + (e.message || e));
+            });
         });
-        page.querySelector('#ctsiAllLanguages').addEventListener('change', function() {
-            if (state.data) {
-                setLoading(true, this.checked ? 'Showing cached images in all languages…' : 'Filtering cached images to the current language…');
-                refreshData().then(function() {
-                    setLoading(false, 'Language filter updated from the provider cache.');
-                }).catch(function(e) {
-                    setLoading(false, 'Language refresh failed.');
-                    toast('Language refresh failed: ' + (e.message || e));
-                });
-            }
-        });
-
 
         var tabs = Array.prototype.slice.call(page.querySelectorAll('.ctsi-tabs [role="tab"]'));
         tabs.forEach(function(tab) {
@@ -1738,15 +1758,15 @@ define(['connectionManager'], function(connectionManager) {
         updateFilterVisibility(page.querySelector('#ctsiLevel').value);
 
         request('Settings').then(function(x) {
-            notificationGroups.forEach(function(group) {
-                group.loadValue(settingValue(x, group.dataset.setting, ''));
+            notificationSelects.forEach(function(select) {
+                select.loadValue(settingValue(x, select.dataset.setting, ''));
             });
             layoutPreferences.season = settingValue(x, 'ArtworkLayoutSeason', layoutPreferences.season);
             layoutPreferences.series = settingValue(x, 'ArtworkLayoutSeries', layoutPreferences.series);
             applyLayoutPreference(currentLevel());
             page.querySelector('#ctsiNotificationSchedule').textContent = 'Availability is rechecked every ' + Number(settingValue(x, 'AvailabilityCacheDays', 14)) + ' days.';
         });
-        availabilityStatus(true);
+        startAvailabilityPolling();
         refreshFilterCounts();
         discover(true);
     }

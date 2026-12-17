@@ -1,4 +1,4 @@
-<div id="ctsiPage" class="view flex flex-direction-column ctsi-hide-labels" data-controller="__plugin/ProviderImageHelperJs" data-title="Consistent Season Images" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+<div id="ctsiPage" class="view flex flex-direction-column ctsi-hide-labels" data-controller="__plugin/ProviderImageHelperJs" data-title="Consistent Season Images" data-require="emby-input,emby-button,emby-select">
 <style>
 /* Colours come from the active Emby theme. Fixed colours are reserved for
    semantic states and for anything drawn on top of artwork. */
@@ -39,18 +39,15 @@
 #ctsiPage .ctsi-tabs { display: flex; gap: .5em; margin-bottom: 1.5em; }
 #ctsiPage .ctsi-tabs button { margin: 0; min-width: 9em; justify-content: center; }
 #ctsiPage .ctsi-controls { display: grid; gap: 1.25em; }
-#ctsiPage .ctsi-controls .selectContainer,
-#ctsiPage .ctsi-controls .checkboxContainer { margin: 0; }
-#ctsiPage .ctsi-fields { display: grid; grid-template-columns: 11em minmax(14em, 24em) minmax(16em, 28em); gap: 1em; align-items: end; }
+#ctsiPage .ctsi-controls .selectContainer { margin: 0; min-width: 0; }
+#ctsiPage .ctsi-fields { display: grid; grid-template-columns: 9em minmax(11em, 1.3fr) minmax(14em, 1.7fr) minmax(9em, 1fr) minmax(9em, 1fr); gap: 1em; align-items: end; }
 /* Emby lays select labels out beside the field and input labels above it */
 #ctsiPage .ctsi-fields .selectLabel { flex-direction: column; align-items: stretch; }
 #ctsiPage .ctsi-fields .selectLabelText { margin: 0 0 .1em; }
-#ctsiPage .ctsi-fields .emby-select-wrapper { margin: 0; max-width: none; }
-#ctsiPage .ctsi-options { display: flex; flex-wrap: wrap; gap: 1.25em 3.5em; }
-#ctsiPage .ctsi-group { border: 0; margin: 0; padding: 0; min-width: 0; }
-#ctsiPage .ctsi-group legend { padding: 0; margin-bottom: .7em; font-weight: 500; }
-#ctsiPage .ctsi-choices { display: flex; flex-wrap: wrap; gap: .75em 1.75em; }
-#ctsiPage .ctsi-group:disabled { opacity: .6; }
+/* min-width also beats the inline width that multi-selects set from their selected text */
+#ctsiPage .ctsi-fields .emby-select-wrapper { margin: 0; min-width: 100%; max-width: 100%; }
+#ctsiPage .ctsi-fields .emby-select-selectedName:empty::after { content: "None"; }
+#ctsiPage .ctsi-notification-fields { grid-template-columns: repeat(2, minmax(12em, 20em)); }
 #ctsiPage .ctsi-description { margin: 0; color: var(--ctsi-muted); }
 #ctsiPage .ctsi-status { min-height: 1.5em; margin: 1em 0 .5em; color: var(--ctsi-muted); }
 
@@ -176,8 +173,11 @@
 /* Toasts are appended to document.body, outside the page scope */
 .ctsi-toast { position: fixed; right: 2em; bottom: 2em; z-index: 1000; padding: 1em; border-radius: .3em; background: #333; color: #fff; box-shadow: 0 4px 14px #0007; }
 
+@media (max-width: 1200px) {
+    #ctsiPage .ctsi-fields:not(.ctsi-notification-fields) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
-    #ctsiPage .ctsi-fields { grid-template-columns: 1fr; }
+    #ctsiPage .ctsi-fields.ctsi-fields { grid-template-columns: 1fr; }
     #ctsiPage .ctsi-pane { flex-basis: 520px; }
 }
 @media (max-width: 650px) {
@@ -230,24 +230,15 @@
                     <button type="button" id="ctsiSearchHandle" class="ctsi-search-handle" title="Choose a show" aria-label="Choose a show" aria-controls="ctsiShows" aria-expanded="false"></button>
                     <div id="ctsiShows" class="ctsi-search-results" role="listbox" hidden></div>
                 </div>
-            </div>
-            <div class="ctsi-options">
-                <fieldset class="ctsi-group" id="ctsiLayout">
-                    <legend>Display</legend>
-                    <div class="ctsi-choices">
-                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="poster" checked><span>Poster</span></label></div>
-                        <div class="checkboxContainer" data-level="series" hidden><label><input is="emby-checkbox" type="checkbox" value="thumb" checked><span>Thumb</span></label></div>
-                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="banner" checked><span>Banner</span></label></div>
-                        <div class="checkboxContainer" data-level="series" hidden><label><input is="emby-checkbox" type="checkbox" value="backdrop" checked><span>Backdrop</span></label></div>
-                    </div>
-                </fieldset>
-                <fieldset class="ctsi-group">
-                    <legend>Options</legend>
-                    <div class="ctsi-choices">
-                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ctsiAllLanguages"><span>All languages</span></label></div>
-                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ctsiLabels"><span>Image labels</span></label></div>
-                    </div>
-                </fieldset>
+                <div class="selectContainer">
+                    <select is="emby-select" id="ctsiLayout" label="Display" multiple allselected-labeltext="All"></select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="ctsiOptions" label="Options" multiple data-empty-is-all="false">
+                        <option value="languages">All languages</option>
+                        <option value="labels">Image labels</option>
+                    </select>
+                </div>
             </div>
         </div>
         <div id="ctsiStatus" class="ctsi-status" role="status" aria-live="polite"></div>
@@ -257,22 +248,22 @@
     <div id="ctsiNotificationsPanel" class="ctsi-panel" role="tabpanel" hidden>
         <div class="ctsi-controls">
             <p class="ctsi-description">Notify active administrator sessions when new images become available. <span id="ctsiNotificationSchedule"></span></p>
-            <fieldset class="ctsi-group" data-setting="NotifySeriesWhenAvailable">
-                <legend>Show images</legend>
-                <div class="ctsi-choices">
-                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Posters"><span>Posters</span></label></div>
-                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Thumbs"><span>Thumbs</span></label></div>
-                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Banners"><span>Banners</span></label></div>
-                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Backdrops"><span>Backdrops</span></label></div>
+            <div class="ctsi-fields ctsi-notification-fields">
+                <div class="selectContainer">
+                    <select is="emby-select" label="Show images" multiple data-empty-is-all="false" data-setting="NotifySeriesWhenAvailable">
+                        <option value="Posters">Posters</option>
+                        <option value="Thumbs">Thumbs</option>
+                        <option value="Banners">Banners</option>
+                        <option value="Backdrops">Backdrops</option>
+                    </select>
                 </div>
-            </fieldset>
-            <fieldset class="ctsi-group" data-setting="NotifyWhenAvailable">
-                <legend>Season images</legend>
-                <div class="ctsi-choices">
-                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Posters"><span>Posters</span></label></div>
-                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Banners"><span>Banners</span></label></div>
+                <div class="selectContainer">
+                    <select is="emby-select" label="Season images" multiple data-empty-is-all="false" data-setting="NotifyWhenAvailable">
+                        <option value="Posters">Posters</option>
+                        <option value="Banners">Banners</option>
+                    </select>
                 </div>
-            </fieldset>
+            </div>
         </div>
     </div>
 
