@@ -1,117 +1,281 @@
-<div id="ctsiPage" class="view flex flex-direction-column ctsi-hide-labels" data-controller="__plugin/ProviderImageHelperJs" data-title="Consistent Season Images" data-require="emby-input,emby-button,emby-select">
+<div id="ctsiPage" class="view flex flex-direction-column ctsi-hide-labels" data-controller="__plugin/ProviderImageHelperJs" data-title="Consistent Season Images" data-require="emby-input,emby-button,emby-select,emby-checkbox">
 <style>
-#ctsiPage{--ctsi-surface:hsl(var(--background-hue),var(--background-saturation),var(--background-lightness));--ctsi-well:hsla(var(--theme-text-color-hue),var(--theme-text-color-saturation),var(--theme-text-color-lightness),.06);--ctsi-text-muted:hsla(var(--theme-text-color-hue),var(--theme-text-color-saturation),var(--theme-text-color-lightness),var(--theme-secondary-text-color-alpha));--ctsi-line:var(--line-background);--ctsi-highlight:hsla(var(--theme-primary-color-hue),var(--theme-primary-color-saturation),var(--theme-primary-color-lightness),.19);--ctsi-tint-success:rgba(76,175,80,.16);--ctsi-tint-danger:rgba(212,91,102,.18);--ctsi-tint-info:rgba(57,170,255,.16);--ctsi-tint-caution:rgba(229,154,24,.16);--ctsi-tint-bulk:rgba(167,92,224,.18)}
-#ctsiPage .content{max-width:none}.ctsi-toolbar{display:flex;gap:.7em;align-items:flex-start;flex-wrap:wrap}.ctsi-toolbar>label,.ctsi-layout-wrap{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left}#ctsiPage .ctsi-toolbar label.selectLabel{flex-direction:column!important;align-items:flex-start!important}#ctsiPage .ctsi-toolbar label.selectLabel .emby-select-wrapper{margin-left:0!important;width:100%!important;max-width:none!important;flex:none!important;box-sizing:border-box}#ctsiPage #ctsiSettingsPanel label.selectLabel{display:flex!important;flex-direction:column!important;align-items:flex-start!important;width:min(36em,100%)!important;max-width:100%!important}#ctsiPage #ctsiSettingsPanel label.selectLabel .emby-select-wrapper{margin-left:0!important;width:100%!important;max-width:none!important;flex:none!important;box-sizing:border-box}#ctsiPage .ctsi-toolbar label.selectLabel .emby-select-wrapper select{width:100%!important;box-sizing:border-box}#ctsiPage .ctsi-toolbar label.selectLabel:has(#ctsiLevel){width:9em!important;min-width:9em!important}.ctsi-toolbar #ctsiLevel{width:8em}.ctsi-manage{width:8em}.ctsi-manage select{width:100%!important}.ctsi-toolbar #ctsiFilter{width:20em}.ctsi-search-label{width:20em}.ctsi-layout-label{width:13em}.ctsi-toolbar select,.ctsi-toolbar .ctsi-search-input{width:100%;box-sizing:border-box}.ctsi-toolbar>.ctsi-languages{flex-direction:row;align-items:center;gap:.35em;margin-top:1.65em;white-space:nowrap}.ctsi-toolbar #ctsiAllLanguages{width:auto;margin:0}.ctsi-toolbar>button{margin-top:1.4em}.ctsi-search-label{position:relative}.ctsi-search-wrap{position:relative}.ctsi-search-wrap input{padding-right:2.2em!important}.ctsi-work{margin-top:.35em}.ctsi-tabs{display:flex;gap:.4em;margin-bottom:.6em}.ctsi-tabs .ctsi-tab-selected{background:#198c2d!important;color:#fff!important}.ctsi-tabs .ctsi-tab-selected:hover{background:#116c21!important}.ctsi-series-backdrops{display:flex;width:100%;height:100%;overflow-x:auto}.ctsi-series-backdrops .ctsi-card{flex:none}.ctsi-series-target.drop-valid{border-color:#70e082!important;background:var(--ctsi-tint-success)!important}#ctsiSettingsPanel label{display:block;max-width:36em;text-align:left}#ctsiSettingsPanel label select{display:block;min-width:22em}.ctsi-panes{display:flex;align-items:flex-start;gap:.75em;overflow-x:auto}.ctsi-pane{flex:1 0 min-content;min-width:620px}.ctsi-season{margin:.25em 0 .65em}.ctsi-season-title-row{height:30px;display:flex;align-items:end}.ctsi-season h3{font-size:1em;line-height:1;margin:0 0 .18em}.ctsi-lane{display:grid;grid-template-columns:auto minmax(180px,1fr);gap:.35em;align-items:start;margin:0 0 .35em}.ctsi-workspace{display:flex;align-items:flex-start;gap:.2em;overflow-x:auto;padding:0}.ctsi-slot-wrap{width:135px;flex:none;text-align:center}.ctsi-slot-label{display:block;font-size:.72em;font-weight:700}.ctsi-slot{width:135px;aspect-ratio:2/3;background:var(--ctsi-well);border:2px dashed var(--ctsi-line);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-sizing:border-box}.ctsi-column-selected .ctsi-slot{border-color:#4caf50}.ctsi-new .ctsi-slot{border-color:#4caf50;color:var(--theme-accent-text-color);font-size:.76em;font-weight:700;cursor:pointer}.ctsi-slot.drop-valid{border-color:#70e082!important;box-shadow:inset 0 0 0 3px #198c2d,0 0 8px #4caf50;background:var(--ctsi-tint-success)}.ctsi-slot.drop-invalid{border-color:#d45b66!important;background:var(--ctsi-tint-danger)}.ctsi-slot.edge-left:before,.ctsi-slot.edge-right:after{content:"";position:absolute;top:0;bottom:0;width:5px;background:#4caf50;z-index:6}.ctsi-slot.edge-left:before{left:0}.ctsi-slot.edge-right:after{right:0}.ctsi-slot>.ctsi-card{width:100%;height:100%;aspect-ratio:auto}.ctsi-pool{overflow-x:scroll;background:var(--ctsi-well);border:2px solid var(--ctsi-line);border-bottom-color:#4caf50;padding:.3em;min-width:0;scrollbar-color:#4caf50 var(--ctsi-well);scrollbar-width:auto}.ctsi-pool::-webkit-scrollbar{height:16px}.ctsi-pool::-webkit-scrollbar-track{background:var(--ctsi-well)}.ctsi-pool::-webkit-scrollbar-thumb{background:#4caf50;border:3px solid transparent;background-clip:padding-box;border-radius:8px}.ctsi-strip{display:flex;gap:.3em;width:max-content}.ctsi-strip.banner{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,64px);gap:.25em}.ctsi-card{width:135px;aspect-ratio:2/3;position:relative;background:#111;cursor:grab;overflow:hidden}.ctsi-card.banner{width:300px;aspect-ratio:5/1}.ctsi-card img{width:100%;height:100%;object-fit:contain}.ctsi-meta{position:absolute;inset:auto 0 0;background:rgba(0,0,0,.9);color:#fff!important;padding:.26em;font-size:.72em;text-align:center;font-weight:700;text-shadow:0 1px 2px #000;z-index:3}.ctsi-icon{position:absolute;z-index:5;border:0;border-radius:50%;color:#fff;font-weight:800;cursor:pointer;line-height:1}.ctsi-clear{top:3px;right:3px;width:24px;height:24px;background:#b00020}.ctsi-now{right:3px;bottom:23px;border-radius:4px;padding:.35em .55em;background:#198c2d;font-size:.7em}.ctsi-now:hover{background:#116c21}.ctsi-card.poster .ctsi-now{bottom:40px}.ctsi-card.image-error:after{content:"Image failed";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#8b0000;z-index:2}.ctsi-toast{position:fixed;right:2em;bottom:2em;padding:1em;background:#333;color:#fff;z-index:20}@media(max-width:900px){#ctsiPage .ctsi-lane{grid-template-columns:1fr}.ctsi-pane{min-width:520px}}
+/* Colours come from the active Emby theme. Fixed colours are reserved for
+   semantic states and for anything drawn on top of artwork. */
+#ctsiPage {
+    --ctsi-text-channels: var(--theme-text-color-hue), var(--theme-text-color-saturation), var(--theme-text-color-lightness);
+    --ctsi-surface: hsl(var(--background-hue), var(--background-saturation), var(--background-lightness));
+    --ctsi-well: hsla(var(--ctsi-text-channels), .06);
+    --ctsi-muted: hsla(var(--ctsi-text-channels), var(--theme-secondary-text-color-alpha));
+    --ctsi-line: var(--line-background);
+    --ctsi-highlight: hsla(var(--theme-primary-color-hue), var(--theme-primary-color-saturation), var(--theme-primary-color-lightness), .19);
+
+    --ctsi-success: #4caf50;
+    --ctsi-success-strong: #198c2d;
+    --ctsi-success-tint: rgba(76, 175, 80, .16);
+    --ctsi-danger: #d45b66;
+    --ctsi-danger-strong: #b00020;
+    --ctsi-danger-tint: rgba(212, 91, 102, .18);
+    --ctsi-info: #39aaff;
+    --ctsi-info-tint: rgba(57, 170, 255, .16);
+    --ctsi-caution: #e59a18;
+    --ctsi-caution-strong: #a56a00;
+    --ctsi-caution-tint: rgba(229, 154, 24, .16);
+    --ctsi-bulk: #a75ce0;
+    --ctsi-bulk-strong: #6d2ca4;
+    --ctsi-bulk-tint: rgba(167, 92, 224, .18);
+    --ctsi-tvdb: #62d477;
+    --ctsi-tmdb: #55b9ff;
+
+    --ctsi-tile-w: 135px;
+    --ctsi-tile-h: 202.5px;
+    --ctsi-add-w: 34px;
+    --ctsi-gap: 4px;
+}
+#ctsiPage .ctsi-content { max-width: none; }
+#ctsiPage [hidden] { display: none; }
+
+/* Page structure: shared by both tabs */
+#ctsiPage .ctsi-tabs { display: flex; gap: .5em; margin-bottom: 1.5em; }
+#ctsiPage .ctsi-tabs button { margin: 0; min-width: 9em; justify-content: center; }
+#ctsiPage .ctsi-controls { display: grid; gap: 1.25em; }
+#ctsiPage .ctsi-controls .selectContainer,
+#ctsiPage .ctsi-controls .checkboxContainer { margin: 0; }
+#ctsiPage .ctsi-fields { display: grid; grid-template-columns: 11em minmax(14em, 24em) minmax(16em, 28em); gap: 1em; align-items: end; }
+/* Emby lays select labels out beside the field and input labels above it */
+#ctsiPage .ctsi-fields .selectLabel { flex-direction: column; align-items: stretch; }
+#ctsiPage .ctsi-fields .selectLabelText { margin: 0 0 .1em; }
+#ctsiPage .ctsi-fields .emby-select-wrapper { margin: 0; max-width: none; }
+#ctsiPage .ctsi-options { display: flex; flex-wrap: wrap; gap: 1.25em 3.5em; }
+#ctsiPage .ctsi-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+#ctsiPage .ctsi-group legend { padding: 0; margin-bottom: .7em; font-weight: 500; }
+#ctsiPage .ctsi-choices { display: flex; flex-wrap: wrap; gap: .75em 1.75em; }
+#ctsiPage .ctsi-group:disabled { opacity: .6; }
+#ctsiPage .ctsi-description { margin: 0; color: var(--ctsi-muted); }
+#ctsiPage .ctsi-status { min-height: 1.5em; margin: 1em 0 .5em; color: var(--ctsi-muted); }
+
+/* Show finder */
+#ctsiPage .ctsi-combobox { position: relative; min-width: 0; }
+#ctsiPage .ctsi-combobox input { padding-right: 2.5em; }
+#ctsiPage .ctsi-search-handle { position: absolute; right: .15em; bottom: 0; width: 2.4em; height: 3em; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+#ctsiPage .ctsi-search-handle::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+#ctsiPage .ctsi-search-results { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 30; max-height: 20em; overflow-y: auto; background: var(--ctsi-surface); border: 1px solid var(--ctsi-line); border-radius: .3em; box-shadow: 0 4px 14px #0005; }
+#ctsiPage .ctsi-search-result { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: .55em .8em; cursor: pointer; }
+#ctsiPage .ctsi-search-result:hover,
+#ctsiPage .ctsi-search-result:focus { background: var(--ctsi-highlight); outline: 0; }
+#ctsiPage .ctsi-search-progress { position: sticky; bottom: 0; padding: .5em; background: var(--ctsi-surface); border-top: 1px solid var(--ctsi-line); color: var(--ctsi-muted); font-size: .8em; text-align: center; }
+
+/* Show heading and hover preview */
+#ctsiPage .ctsi-show-heading { display: flex; align-items: center; gap: 1em; margin: .25em 0 .75em; }
+#ctsiPage .ctsi-show-heading h2 { position: relative; margin: 0; }
+#ctsiPage .ctsi-show-heading h2 a { color: inherit; text-decoration: underline; }
+#ctsiPage .ctsi-ignore { margin: 0; font-size: .85em; }
+#ctsiPage .ctsi-show-preview { display: none; position: absolute; left: 0; top: calc(100% + .4em); z-index: 40; align-items: flex-start; gap: .5em; padding: .5em; border: 1px solid var(--ctsi-line); border-radius: .3em; background: var(--ctsi-surface); box-shadow: 0 5px 18px #0007; font-size: 1rem; font-weight: 400; line-height: normal; }
+#ctsiPage .ctsi-show-heading h2:not(.ctsi-preview-suppressed):is(:hover, :focus-within) .ctsi-show-preview { display: flex; }
+#ctsiPage .ctsi-show-preview-image { display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--ctsi-well); color: var(--ctsi-muted); font-size: .7em; text-align: center; }
+#ctsiPage .ctsi-show-preview-image.poster { width: 160px; aspect-ratio: 2/3; }
+#ctsiPage .ctsi-show-preview-image.banner { width: 360px; aspect-ratio: 5/1; }
+#ctsiPage .ctsi-show-preview-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#ctsiPage .ctsi-show-preview-image span,
+#ctsiPage .ctsi-show-preview-image.missing img { display: none; }
+#ctsiPage .ctsi-show-preview-image.missing span { display: block; padding: .6em; }
+
+/* Panes and seasons */
+#ctsiPage .ctsi-panes { display: flex; align-items: flex-start; gap: 1em; overflow-x: auto; }
+#ctsiPage .ctsi-pane { flex: 1 0 620px; min-width: 0; }
+#ctsiPage .ctsi-season { margin-bottom: 1em; }
+#ctsiPage .ctsi-season-title-row { position: relative; min-height: 34px; display: flex; align-items: flex-end; margin-bottom: var(--ctsi-gap); }
+#ctsiPage .ctsi-season h3 { position: absolute; left: 0; bottom: 0; z-index: 1; margin: 0; font-size: 1em; line-height: 1.3; max-width: var(--ctsi-tile-w); }
+#ctsiPage .ctsi-pane-controls { display: flex; align-items: center; gap: var(--ctsi-gap); margin-left: .75em; }
+#ctsiPage .ctsi-pane-count { font-size: .8em; color: var(--ctsi-muted); }
+#ctsiPage .ctsi-pane-controls button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--ctsi-line); border-radius: .3em; background: var(--ctsi-well); color: inherit; font: inherit; cursor: pointer; }
+#ctsiPage .ctsi-pane-controls button:disabled { opacity: .4; cursor: default; }
+
+/* Column headers: same widths and gap as the lane below, so they align */
+#ctsiPage .ctsi-heading-row { display: flex; gap: var(--ctsi-gap); }
+#ctsiPage .ctsi-heading-current,
+#ctsiPage .ctsi-header-column { width: var(--ctsi-tile-w); flex: none; }
+#ctsiPage .ctsi-heading-add { width: var(--ctsi-add-w); flex: none; }
+#ctsiPage .ctsi-header-column { height: 34px; position: relative; display: flex; align-items: center; justify-content: center; }
+#ctsiPage .ctsi-apply-all { margin: 0; padding: .4em .5em; font-size: .7em; white-space: nowrap; background: var(--ctsi-success-strong); color: #fff; }
+#ctsiPage .ctsi-header-select,
+#ctsiPage .ctsi-header-remove { position: absolute; bottom: 4px; width: 21px; height: 21px; padding: 0; color: #fff; font-size: .8em; line-height: 1; cursor: pointer; }
+#ctsiPage .ctsi-header-select { left: 0; border: 2px solid var(--ctsi-success); border-radius: 3px; background: transparent; }
+#ctsiPage .ctsi-header-column.selected .ctsi-header-select { background: var(--ctsi-success-strong); }
+#ctsiPage .ctsi-header-remove { right: 0; border: 0; border-radius: 50%; background: var(--ctsi-danger-strong); }
+
+/* Lane: fixed workspace of columns on the left, scrolling pool on the right */
+#ctsiPage .ctsi-lane { display: flex; gap: var(--ctsi-gap); margin-bottom: 6px; min-width: 0; }
+#ctsiPage .ctsi-series-season .ctsi-lane:is(.thumb, .backdrop) { --ctsi-tile-w: 240px; --ctsi-tile-h: 135px; }
+#ctsiPage .ctsi-workspace { display: flex; align-items: flex-start; gap: var(--ctsi-gap); flex: none; }
+#ctsiPage .ctsi-slot-wrap { width: var(--ctsi-tile-w); flex: none; text-align: center; }
+#ctsiPage .ctsi-slot { position: relative; box-sizing: border-box; width: var(--ctsi-tile-w); height: var(--ctsi-tile-h); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px dashed var(--ctsi-line); background: var(--ctsi-well); transition: border-color .12s, background-color .12s; }
+#ctsiPage .ctsi-column-selected .ctsi-slot { border-color: var(--ctsi-success); }
+#ctsiPage .ctsi-slot-wrap.ctsi-new { width: var(--ctsi-add-w); }
+#ctsiPage .ctsi-new .ctsi-slot { width: var(--ctsi-add-w); border: 2px solid var(--ctsi-success); background: var(--ctsi-success-tint); color: var(--theme-accent-text-color); cursor: pointer; }
+#ctsiPage .ctsi-plus-circle { display: flex; align-items: center; justify-content: center; width: 25px; height: 25px; border: 2px solid currentColor; border-radius: 50%; line-height: 1; }
+#ctsiPage .ctsi-backdrop-add .ctsi-slot { border-color: var(--ctsi-success); color: var(--theme-accent-text-color); font-weight: 600; }
+#ctsiPage .ctsi-next-missing { display: block; width: 100%; padding: 2px 0 0; border: 0; background: transparent; color: var(--ctsi-muted); font: inherit; font-size: .7em; cursor: pointer; }
+#ctsiPage .ctsi-next-missing:is(:hover, :focus-visible) { color: var(--theme-accent-text-color); outline: 0; }
+
+#ctsiPage .ctsi-pool { flex: 1 1 180px; min-width: 0; align-self: flex-start; overflow-x: scroll; background: var(--ctsi-well); border: 1px solid var(--ctsi-line); border-bottom-color: var(--ctsi-success); scrollbar-color: var(--ctsi-success) var(--ctsi-well); }
+#ctsiPage .ctsi-strip { display: flex; width: max-content; min-height: var(--ctsi-tile-h); }
+#ctsiPage .ctsi-strip > span { align-self: center; padding: 0 1em; color: var(--ctsi-muted); }
+
+/* Drop states */
+#ctsiPage .ctsi-slot.drop-valid { border-color: var(--ctsi-success); background: var(--ctsi-success-tint); box-shadow: inset 0 0 0 3px var(--ctsi-success-strong), 0 0 8px var(--ctsi-success); }
+#ctsiPage .ctsi-current .ctsi-slot:not(.ctsi-series-target).drop-valid { border-color: var(--ctsi-info); background: var(--ctsi-info-tint); box-shadow: inset 0 0 0 3px var(--ctsi-info), 0 0 8px var(--ctsi-info); }
+#ctsiPage :is(.ctsi-compare, .ctsi-new) .ctsi-slot.drop-valid.drop-cross-season { border-color: var(--ctsi-caution); background: var(--ctsi-caution-tint); box-shadow: inset 0 0 0 3px var(--ctsi-caution), 0 0 8px var(--ctsi-caution); }
+#ctsiPage .ctsi-slot.drop-valid.drop-all-seasons.drop-all-seasons { border-color: var(--ctsi-bulk); background: var(--ctsi-bulk-tint); box-shadow: inset 0 0 0 3px var(--ctsi-bulk-strong), 0 0 10px var(--ctsi-bulk); }
+#ctsiPage .ctsi-slot.drop-invalid { border-color: var(--ctsi-danger); background: var(--ctsi-danger-tint); }
+#ctsiPage .ctsi-slot:is(.edge-left, .edge-right)::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; z-index: 6; background: var(--ctsi-success); }
+#ctsiPage .ctsi-slot.edge-left::before { left: 0; }
+#ctsiPage .ctsi-slot.edge-right::before { right: 0; }
+
+/* Image tile */
+#ctsiPage .ctsi-card { position: relative; flex: none; width: var(--ctsi-tile-w); height: var(--ctsi-tile-h); overflow: hidden; background: #111; cursor: grab; }
+#ctsiPage .ctsi-slot > .ctsi-card { width: 100%; height: 100%; }
+#ctsiPage .ctsi-card img { width: 100%; height: 100%; object-fit: contain; }
+#ctsiPage .ctsi-card.banner img { position: absolute; width: var(--ctsi-tile-h); height: var(--ctsi-tile-w); max-width: none; max-height: none; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+#ctsiPage .ctsi-card.image-error::after { content: "Image failed"; position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; color: #fff; background: #8b0000; }
+#ctsiPage .ctsi-card.ctsi-drag-all { outline: 4px solid var(--ctsi-bulk); outline-offset: -4px; box-shadow: 0 0 12px var(--ctsi-bulk); }
+#ctsiPage .ctsi-card.ctsi-drag-all::before { content: "ALL"; position: absolute; left: 5px; top: 5px; z-index: 9; padding: .25em .42em; border-radius: 3px; background: var(--ctsi-bulk-strong); color: #fff; font-size: .72em; font-weight: 800; letter-spacing: .05em; }
+#ctsiPage .ctsi-applying::before { content: ""; position: absolute; inset: 0; z-index: 8; background: #0008; }
+#ctsiPage .ctsi-applying::after { content: ""; position: absolute; left: 50%; top: 50%; z-index: 9; width: 34px; height: 34px; margin: -21px 0 0 -21px; border: 4px solid #fff5; border-top-color: var(--ctsi-success); border-radius: 50%; animation: ctsi-spin .75s linear infinite; }
+@keyframes ctsi-spin { to { transform: rotate(360deg); } }
+
+/* Tile overlays and actions */
+#ctsiPage .ctsi-meta { position: absolute; inset: auto 0 0; z-index: 3; padding: .26em; color: #fff; font-size: .72em; font-weight: 700; text-align: center; }
+#ctsiPage .ctsi-meta-text { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+#ctsiPage .provider-tvdb:is(.ctsi-meta-text, .ctsi-provider-position) { color: var(--ctsi-tvdb); }
+#ctsiPage .provider-tmdb:is(.ctsi-meta-text, .ctsi-provider-position) { color: var(--ctsi-tmdb); }
+#ctsiPage .ctsi-provider-position { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); font-size: 7em; line-height: 1; font-weight: 900; letter-spacing: -.08em; opacity: .58; text-shadow: 0 0 5px #000, 0 2px 2px #000; pointer-events: none; }
+#ctsiPage.ctsi-hide-labels .ctsi-meta { padding: 0; pointer-events: none; }
+#ctsiPage.ctsi-hide-labels:not(.ctsi-ctrl-down) :is(.ctsi-meta-text, .ctsi-provider-position) { display: none; }
+#ctsiPage.ctsi-hide-labels.ctsi-ctrl-down .ctsi-card:not(.current) .ctsi-meta { padding: .26em; pointer-events: auto; }
+#ctsiPage .ctsi-icon { position: absolute; z-index: 5; border: 0; color: #fff; font-weight: 800; line-height: 1; cursor: pointer; pointer-events: auto; }
+#ctsiPage .ctsi-meta > .ctsi-icon { bottom: calc(100% + 3px); padding: .35em .55em; border-radius: 4px; }
+#ctsiPage .ctsi-now { right: 0; background: var(--ctsi-success-strong); }
+#ctsiPage .ctsi-now:hover { background: #116c21; }
+#ctsiPage .ctsi-remove-current { right: 3px; background: var(--ctsi-danger-strong); }
+#ctsiPage .ctsi-remove-current:is(:hover, :focus) { background: #800018; }
+#ctsiPage .ctsi-clear { top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ctsi-danger-strong); }
+#ctsiPage.ctsi-ctrl-down :is(.ctsi-remove-current, .ctsi-clear) { background: var(--ctsi-bulk-strong); box-shadow: 0 0 8px var(--ctsi-bulk); }
+#ctsiPage.ctsi-ctrl-down :is(.ctsi-remove-current, .ctsi-clear):is(:hover, :focus) { background: #8d4ddd; }
+
+/* Provider placeholders */
+#ctsiPage .ctsi-provider-ghost { position: relative; flex: none; box-sizing: border-box; width: var(--ctsi-tile-w); height: var(--ctsi-tile-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45em; padding: .7em; overflow: hidden; text-align: center; border: 2px dashed var(--ctsi-line); background: var(--ctsi-well); }
+#ctsiPage .ctsi-provider-ghost span { font-size: .78em; line-height: 1.25; }
+#ctsiPage .ctsi-provider-ghost.warning { border-color: var(--ctsi-caution); background: var(--ctsi-caution-tint); }
+#ctsiPage .ctsi-provider-ghost.pending { border-color: var(--ctsi-success); background: var(--ctsi-success-tint); animation: ctsi-pulse 1s ease-in-out infinite alternate; }
+#ctsiPage .ctsi-provider-ghost.pending::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, #fff2 45%, transparent 65%); transform: translateX(-100%); animation: ctsi-sweep 1s linear infinite; }
+#ctsiPage .ctsi-provider-retry { border: 0; border-radius: 3px; padding: .3em .65em; background: var(--ctsi-caution-strong); color: #fff; cursor: pointer; }
+@keyframes ctsi-pulse { from { border-color: #397d3d; } to { border-color: #70e082; } }
+@keyframes ctsi-sweep { to { transform: translateX(100%); } }
+
+/* Toasts are appended to document.body, outside the page scope */
+.ctsi-toast { position: fixed; right: 2em; bottom: 2em; z-index: 1000; padding: 1em; border-radius: .3em; background: #333; color: #fff; box-shadow: 0 4px 14px #0007; }
+
+@media (max-width: 900px) {
+    #ctsiPage .ctsi-fields { grid-template-columns: 1fr; }
+    #ctsiPage .ctsi-pane { flex-basis: 520px; }
+}
+@media (max-width: 650px) {
+    #ctsiPage .ctsi-show-preview { flex-direction: column; }
+    #ctsiPage .ctsi-show-preview-image.banner { width: 300px; }
+}
 </style>
-<style>
-#ctsiPage .ctsi-series-season .ctsi-lane.backdrop .ctsi-slot-wrap,#ctsiPage .ctsi-series-season .ctsi-lane.backdrop .ctsi-slot{width:240px}#ctsiPage .ctsi-series-season .ctsi-lane.backdrop .ctsi-slot{height:135px;aspect-ratio:16/9}#ctsiPage .ctsi-series-season .ctsi-pool .ctsi-card.backdrop{width:240px;height:135px;aspect-ratio:16/9}#ctsiPage .ctsi-series-season .ctsi-strip.backdrop{height:135px}#ctsiPage .ctsi-series-season .ctsi-lane.thumb .ctsi-slot-wrap,#ctsiPage .ctsi-series-season .ctsi-lane.thumb .ctsi-slot{width:240px}#ctsiPage .ctsi-series-season .ctsi-lane.thumb .ctsi-slot{height:135px;aspect-ratio:16/9}#ctsiPage .ctsi-series-season .ctsi-pool .ctsi-card.thumb{width:240px;height:135px;aspect-ratio:16/9}#ctsiPage .ctsi-series-season .ctsi-strip.thumb{height:135px}#ctsiPage .ctsi-series-season .ctsi-backdrop-add .ctsi-slot{border:2px dashed #4caf50;background:var(--ctsi-tint-success);color:var(--theme-accent-text-color);font-weight:700}
-</style>
-<style>
-#ctsiPage .ctsi-main-head{position:static;padding:.25em 0;background:transparent;z-index:auto}
-#ctsiPage .ctsi-search-label{display:flex;flex-direction:column;position:relative}
-#ctsiPage .ctsi-search-title{display:block}
-#ctsiPage .ctsi-search-input{position:relative}
-#ctsiPage .ctsi-search-input>.inputLabel{display:none!important}
-#ctsiPage .ctsi-search-input>input{width:100%;box-sizing:border-box;padding-right:2.5em!important}
-#ctsiPage .ctsi-search-handle{position:absolute;right:.15em;top:50%;transform:translateY(-50%);width:2em;height:2em;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
-#ctsiPage .ctsi-search-handle:after{content:"";display:block;width:7px;height:7px;margin:-4px auto 0;border:0 solid currentColor;border-right-width:1.5px;border-bottom-width:1.5px;transform:rotate(45deg)}
-#ctsiPage .ctsi-search-results{position:absolute;top:100%;left:0;right:0;z-index:30;max-height:18em;overflow-y:auto;background:var(--ctsi-surface);border:1px solid var(--ctsi-line);box-shadow:0 4px 10px #0005}
-#ctsiPage .ctsi-search-results[hidden]{display:none}
-#ctsiPage .ctsi-search-result{display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:.55em .7em;cursor:pointer}
-#ctsiPage .ctsi-search-result:hover,#ctsiPage .ctsi-search-result:focus{background:var(--ctsi-highlight)}
-#ctsiPage .ctsi-search-progress{position:sticky;bottom:0;padding:.45em .7em;background:var(--ctsi-surface);border-top:1px solid var(--ctsi-line);color:var(--ctsi-text-muted);font-size:.78em;text-align:center}
-#ctsiPage .ctsi-season-title-row{position:relative}
-#ctsiPage .ctsi-season h3{position:absolute;left:0;bottom:0;z-index:1}
-#ctsiPage .ctsi-show-heading{height:34px;display:flex;align-items:center}.ctsi-show-heading h2{position:relative;margin:0;line-height:1}.ctsi-show-heading h2 a{color:inherit;text-decoration:underline}.ctsi-ignore{margin-left:.7em;padding:.3em .65em;font-size:.75em}
-#ctsiPage .ctsi-show-preview{display:none;position:absolute;left:0;top:calc(100% + .4em);z-index:40;align-items:flex-start;gap:.45em;padding:.5em;border:1px solid var(--ctsi-line);border-radius:4px;background:var(--ctsi-surface);box-shadow:0 5px 18px #000a;line-height:normal}
-#ctsiPage .ctsi-show-heading h2:not(.ctsi-preview-suppressed):hover .ctsi-show-preview,#ctsiPage .ctsi-show-heading h2:not(.ctsi-preview-suppressed):focus-within .ctsi-show-preview{display:flex}
-#ctsiPage .ctsi-show-preview-image{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#111;color:#aaa;font-size:.65rem;text-align:center}
-#ctsiPage .ctsi-show-preview-image.poster{width:160px;aspect-ratio:2/3}#ctsiPage .ctsi-show-preview-image.banner{width:360px;aspect-ratio:5/1}
-#ctsiPage .ctsi-show-preview-image img{display:block;width:100%;height:100%;object-fit:contain}#ctsiPage .ctsi-show-preview-image span{display:none;padding:.6em}#ctsiPage .ctsi-show-preview-image.missing img{display:none}#ctsiPage .ctsi-show-preview-image.missing span{display:block}
-@media(max-width:650px){#ctsiPage .ctsi-show-preview{flex-direction:column}#ctsiPage .ctsi-show-preview-image.banner{width:300px}}
-#ctsiPage.ctsi-hide-labels .ctsi-meta{background:transparent;padding:0;text-shadow:none;pointer-events:none}
-#ctsiPage.ctsi-hide-labels .ctsi-meta-text{display:none}
-#ctsiPage.ctsi-hide-labels .ctsi-provider-position{display:none}
-#ctsiPage.ctsi-hide-labels .ctsi-now{pointer-events:auto}
-#ctsiPage.ctsi-hide-labels .ctsi-remove-current{pointer-events:auto}
-#ctsiPage .ctsi-meta{background:transparent}
-#ctsiPage .ctsi-meta-text{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:1;text-shadow:0 0 4px #000,0 1px 2px #000}
-#ctsiPage .ctsi-provider-position{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);font-size:7em;line-height:1;font-weight:900;letter-spacing:-.08em;opacity:.58;text-shadow:0 0 5px #000,0 2px 2px #000;pointer-events:none}
-#ctsiPage .ctsi-provider-position.provider-tvdb{color:#62d477!important}
-#ctsiPage .ctsi-provider-position.provider-tmdb{color:#55b9ff!important}
-#ctsiPage .ctsi-meta-text.provider-tvdb{color:#62d477!important}
-#ctsiPage .ctsi-meta-text.provider-tmdb{color:#55b9ff!important}
-#ctsiPage.ctsi-hide-labels.ctsi-ctrl-down .ctsi-card:not(.current) .ctsi-meta{background:transparent;padding:.26em;text-shadow:none;pointer-events:auto}
-#ctsiPage.ctsi-hide-labels.ctsi-ctrl-down .ctsi-meta-text{display:block}
-#ctsiPage.ctsi-hide-labels.ctsi-ctrl-down .ctsi-provider-position{display:block}
-#ctsiPage .ctsi-card .ctsi-meta>.ctsi-now{right:0;bottom:calc(100% + 3px)}
-#ctsiPage .ctsi-card .ctsi-meta>.ctsi-remove-current{right:3px;bottom:calc(100% + 3px);border-radius:4px;padding:.35em .55em;background:#b00020;font-size:.7em}
-#ctsiPage .ctsi-card .ctsi-meta>.ctsi-remove-current:hover,#ctsiPage .ctsi-card .ctsi-meta>.ctsi-remove-current:focus{background:#800018}
-#ctsiPage.ctsi-ctrl-down .ctsi-remove-current,#ctsiPage.ctsi-ctrl-down .ctsi-clear{background:#6d2ca4!important;box-shadow:0 0 8px #b47cff}
-#ctsiPage.ctsi-ctrl-down .ctsi-remove-current:hover,#ctsiPage.ctsi-ctrl-down .ctsi-remove-current:focus,#ctsiPage.ctsi-ctrl-down .ctsi-clear:hover,#ctsiPage.ctsi-ctrl-down .ctsi-clear:focus{background:#8d4ddd!important}
-#ctsiPage .ctsi-card.ctsi-drag-all{outline:4px solid #b47cff;outline-offset:-4px;box-shadow:0 0 12px #8d4ddd}
-#ctsiPage .ctsi-card.ctsi-drag-all:before{content:"ALL";position:absolute;left:5px;top:5px;z-index:9;padding:.25em .42em;border-radius:3px;background:#6d2ca4;color:#fff;font-size:.72em;font-weight:800;letter-spacing:.05em}
-#ctsiPage .ctsi-slot.drop-valid.drop-all-seasons{border-color:#c99aff!important;box-shadow:inset 0 0 0 3px #7132a5,0 0 10px #a75ce0;background:var(--ctsi-tint-bulk)}
-#ctsiPage .ctsi-card.ctsi-applying:before{content:"";position:absolute;inset:0;z-index:8;background:#0008}
-#ctsiPage .ctsi-card.ctsi-applying:after{content:"";position:absolute;left:50%;top:50%;z-index:9;width:34px;height:34px;margin:-21px 0 0 -21px;border:4px solid #ffffff55;border-top-color:#70e082;border-radius:50%;animation:ctsi-apply-spin .75s linear infinite}
-#ctsiPage .ctsi-slot.ctsi-applying:before{content:"";position:absolute;inset:0;z-index:8;background:#0008}
-#ctsiPage .ctsi-slot.ctsi-applying:after{content:"";position:absolute;left:50%;top:50%;z-index:9;width:34px;height:34px;margin:-21px 0 0 -21px;border:4px solid #ffffff55;border-top-color:#70e082;border-radius:50%;animation:ctsi-apply-spin .75s linear infinite}
-@keyframes ctsi-apply-spin{to{transform:rotate(360deg)}}
-#ctsiPage .ctsi-new{width:34px}
-#ctsiPage .ctsi-slot-wrap.ctsi-new{width:34px;min-width:34px;max-width:34px;flex:0 0 34px}
-#ctsiPage .ctsi-slot-wrap{width:135px}
-#ctsiPage .ctsi-slot{width:135px;height:202.5px;aspect-ratio:2/3}
-#ctsiPage .ctsi-new .ctsi-slot{width:34px;min-width:34px;aspect-ratio:auto;height:202.5px;border-style:solid;background:var(--ctsi-tint-success)}
-#ctsiPage .ctsi-lane.banner .ctsi-new .ctsi-slot{width:34px;height:202.5px;aspect-ratio:auto}
-#ctsiPage .ctsi-plus-circle{display:flex;align-items:center;justify-content:center;width:25px;height:25px;border:2px solid #4caf50;border-radius:50%;font-size:1.25em;line-height:1}
-#ctsiPage .ctsi-lane.banner .ctsi-current .ctsi-slot,#ctsiPage .ctsi-lane.banner .ctsi-compare .ctsi-slot{width:135px;height:202.5px;aspect-ratio:2/3}
-#ctsiPage .ctsi-card.banner img{position:absolute;width:202.5px;height:135px;max-width:none;max-height:none;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);object-fit:contain}
-#ctsiPage .ctsi-compare-heading{height:30px;width:max-content}
-#ctsiPage .ctsi-heading-row{display:flex;gap:.35em;align-items:stretch}
-#ctsiPage .ctsi-heading-current{width:135px;flex:none}
-#ctsiPage .ctsi-header-column{width:135px;height:30px;position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-#ctsiPage .ctsi-header-column .ctsi-apply-all{font-size:.7em;padding:.35em .5em;white-space:nowrap;background:#198c2d!important;color:#fff!important;transition:background-color .12s}
-#ctsiPage .ctsi-header-column .ctsi-apply-all:hover,#ctsiPage .ctsi-header-column .ctsi-apply-all:focus{background:#116c21!important}
-#ctsiPage .ctsi-header-remove{position:absolute;right:2px;bottom:2px;border:0;border-radius:50%;width:21px;height:21px;background:#b00020;color:#fff;cursor:pointer;line-height:1}
-#ctsiPage .ctsi-header-select{position:absolute;left:2px;bottom:2px;border:2px solid #4caf50;border-radius:3px;width:21px;height:21px;background:#222;color:#fff;font-size:.8em;padding:0;cursor:pointer}
-#ctsiPage .ctsi-header-column.selected .ctsi-header-select{background:#198c2d}
-#ctsiPage .ctsi-heading-add{width:34px}
-#ctsiPage .ctsi-lane{display:flex;align-items:flex-start;gap:.2em}
-#ctsiPage .ctsi-workspace{flex:0 0 auto}
-#ctsiPage .ctsi-panes{width:100%;min-width:0}
-#ctsiPage .ctsi-pane{flex:1 0 620px;min-width:620px}
-#ctsiPage .ctsi-lane{width:100%;min-width:0}
-#ctsiPage .ctsi-pool{flex:1 1 180px;align-self:stretch;min-width:0;max-width:100%;box-sizing:border-box;padding:0}
-#ctsiPage .ctsi-strip,#ctsiPage .ctsi-strip.banner{display:flex;gap:0;width:max-content;height:202.5px}
-#ctsiPage .ctsi-pool .ctsi-card,#ctsiPage .ctsi-pool .ctsi-provider-ghost{width:135px;height:202.5px;aspect-ratio:auto;margin:0}
-#ctsiPage .ctsi-next-missing{display:block;width:135px;height:16px;line-height:16px;margin:0;padding:0;border:0;font-size:.7em}
-#ctsiPage .ctsi-current .ctsi-slot.drop-valid{border-color:#5bbcff!important;box-shadow:inset 0 0 0 3px #0878c9,0 0 8px #39aaff;background:var(--ctsi-tint-info)}
-#ctsiPage .ctsi-compare .ctsi-slot.drop-valid.drop-cross-season,#ctsiPage .ctsi-new .ctsi-slot.drop-valid.drop-cross-season{border-color:#ffc35c!important;box-shadow:inset 0 0 0 3px #a86c00,0 0 8px #e59a18;background:var(--ctsi-tint-caution)}
-#ctsiPage .ctsi-provider-ghost{flex:none;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;padding:.7em;text-align:center;border:2px dashed var(--ctsi-line);background:var(--ctsi-well)}
-#ctsiPage .ctsi-provider-ghost.poster{width:135px;height:202.5px}
-#ctsiPage .ctsi-provider-ghost.banner{width:300px;height:64px;padding:.3em .7em;gap:.15em;font-size:.78em}
-#ctsiPage .ctsi-provider-ghost.warning{border-color:#d79b31;background:var(--ctsi-tint-caution)}
-#ctsiPage .ctsi-provider-ghost.pending{border-color:#4caf50;background:var(--ctsi-tint-success)}
-#ctsiPage .ctsi-provider-ghost.pending{position:relative;overflow:hidden;animation:ctsi-pending-pulse 1s ease-in-out infinite alternate}
-#ctsiPage .ctsi-provider-ghost.pending:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff18 45%,transparent 65%);transform:translateX(-100%);animation:ctsi-pending-sweep 1s linear infinite}
-@keyframes ctsi-pending-pulse{from{border-color:#397d3d}to{border-color:#70e082}}@keyframes ctsi-pending-sweep{to{transform:translateX(100%)}}
-#ctsiPage .ctsi-provider-ghost.empty{border-color:var(--ctsi-line);background:var(--ctsi-well)}
-#ctsiPage .ctsi-provider-ghost span{font-size:.78em;line-height:1.25}
-#ctsiPage .ctsi-provider-ghost button{border:0;border-radius:3px;padding:.3em .65em;background:#a56a00;color:#fff;cursor:pointer}
-#ctsiPage .ctsi-pane-controls{display:flex;align-items:center;justify-content:flex-start;gap:.3em;margin-left:0}.ctsi-pane-controls button{width:28px;height:25px;padding:0;font-size:1.1em}.ctsi-pane-count{font-size:.78em;color:var(--ctsi-text-muted)}
-#ctsiPage .ctsi-status{min-height:1.5em;margin-top:.7em;color:var(--ctsi-text-muted)}
-</style>
+
 <div is="emby-scroller" data-horizontal="false" data-bindheader="true" data-forcescrollbar="true" class="viewScroller scrollFrameY flex flex-grow">
-<div class="scrollSlider flex-grow padded-left padded-left-page padded-right padded-top-page padded-bottom-page content">
-<div class="ctsi-tabs"><button type="button" id="ctsiArtworkTab" class="raised ctsi-tab-selected" aria-selected="true">Artwork</button><button type="button" id="ctsiSettingsTab" class="raised" aria-selected="false">Notifications</button></div>
-<div id="ctsiArtworkPanel">
-<div class="ctsi-toolbar">
-<label class="ctsi-manage"><span>Manage</span><select is="emby-select" id="ctsiLevel"><option value="season">Seasons</option><option value="series">Show</option></select></label>
-<label>Filter<select is="emby-select" id="ctsiFilter"><option value="all">All</option><option value="ignored" id="ctsiIgnoredOption">Ignored (0)</option><option value="show-missingposter">Missing Show Poster (0)</option><option value="season-missingposter">Missing Season Poster (0)</option><option value="season-missingposterspecial">Missing Season Poster (S) (0)</option><option value="show-availableposter" id="ctsiAvailablePosterOption">Missing Show Poster Available (cache building)</option><option value="season-availableposter" id="ctsiAvailableSeasonPosterOption">Missing Season Poster Available (cache building)</option><option value="season-availableposterspecial" id="ctsiAvailablePosterSpecialOption">Missing Season Poster Available (S) (cache building)</option><option value="show-missingbanner">Missing Show Banner (0)</option><option value="season-missingbanner">Missing Season Banner (0)</option><option value="season-missingbannerspecial">Missing Season Banner (S) (0)</option><option value="show-availablebanner" id="ctsiAvailableBannerOption">Missing Show Banner Available (cache building)</option><option value="season-availablebanner" id="ctsiAvailableSeasonBannerOption">Missing Season Banner Available (cache building)</option><option value="season-availablebannerspecial" id="ctsiAvailableBannerSpecialOption">Missing Season Banner Available (S) (cache building)</option><option value="show-missingthumb">Missing Show Thumb (0)</option><option value="show-availablethumb" id="ctsiAvailableThumbOption">Missing Show Thumb Available (cache building)</option><option value="show-missingbackdrop">Missing Show Backdrop (0)</option><option value="show-availablebackdrop" id="ctsiAvailableBackdropOption">Missing Show Backdrop Available (cache building)</option></select></label>
-<label class="ctsi-search-label"><span class="ctsi-search-title">Find a show</span><span class="ctsi-search-input"><input is="emby-input" id="ctsiSearch" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ctsiShows"><button type="button" id="ctsiSearchHandle" class="ctsi-search-handle" title="Choose a show" aria-label="Choose a show" aria-controls="ctsiShows" aria-expanded="false"></button></span><span id="ctsiShows" class="ctsi-search-results" role="listbox" hidden></span></label>
-<label class="ctsi-layout-label">Display<select is="emby-select" id="ctsiLayout" multiple><option value="poster">Poster</option><option value="thumb">Thumb</option><option value="banner">Banner</option><option value="backdrop">Backdrop</option></select></label><label class="ctsi-languages"><input type="checkbox" id="ctsiAllLanguages"> Enable all languages</label><button is="emby-button" id="ctsiLabels" class="raised">Show image labels</button>
+<div class="scrollSlider flex-grow padded-left padded-left-page padded-right padded-top-page padded-bottom-page ctsi-content">
+
+    <div class="ctsi-tabs" role="tablist">
+        <button is="emby-button" type="button" role="tab" class="raised button-submit" aria-selected="true" data-panel="ctsiArtworkPanel"><span>Artwork</span></button>
+        <button is="emby-button" type="button" role="tab" class="raised" aria-selected="false" data-panel="ctsiNotificationsPanel"><span>Notifications</span></button>
+    </div>
+
+    <div id="ctsiArtworkPanel" class="ctsi-panel" role="tabpanel">
+        <div class="ctsi-controls">
+            <div class="ctsi-fields">
+                <div class="selectContainer">
+                    <select is="emby-select" id="ctsiLevel" label="Manage">
+                        <option value="season">Seasons</option>
+                        <option value="series">Show</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="ctsiFilter" label="Filter">
+                        <option value="all">All</option>
+                        <option value="ignored">Ignored (0)</option>
+                        <option value="show-missingposter">Missing Show Poster (0)</option>
+                        <option value="season-missingposter">Missing Season Poster (0)</option>
+                        <option value="season-missingposterspecial">Missing Season Poster (S) (0)</option>
+                        <option value="show-availableposter">Missing Show Poster Available (cache building)</option>
+                        <option value="season-availableposter">Missing Season Poster Available (cache building)</option>
+                        <option value="season-availableposterspecial">Missing Season Poster Available (S) (cache building)</option>
+                        <option value="show-missingbanner">Missing Show Banner (0)</option>
+                        <option value="season-missingbanner">Missing Season Banner (0)</option>
+                        <option value="season-missingbannerspecial">Missing Season Banner (S) (0)</option>
+                        <option value="show-availablebanner">Missing Show Banner Available (cache building)</option>
+                        <option value="season-availablebanner">Missing Season Banner Available (cache building)</option>
+                        <option value="season-availablebannerspecial">Missing Season Banner Available (S) (cache building)</option>
+                        <option value="show-missingthumb">Missing Show Thumb (0)</option>
+                        <option value="show-availablethumb">Missing Show Thumb Available (cache building)</option>
+                        <option value="show-missingbackdrop">Missing Show Backdrop (0)</option>
+                        <option value="show-availablebackdrop">Missing Show Backdrop Available (cache building)</option>
+                    </select>
+                </div>
+                <div class="ctsi-combobox">
+                    <input is="emby-input" id="ctsiSearch" label="Find a show" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ctsiShows">
+                    <button type="button" id="ctsiSearchHandle" class="ctsi-search-handle" title="Choose a show" aria-label="Choose a show" aria-controls="ctsiShows" aria-expanded="false"></button>
+                    <div id="ctsiShows" class="ctsi-search-results" role="listbox" hidden></div>
+                </div>
+            </div>
+            <div class="ctsi-options">
+                <fieldset class="ctsi-group" id="ctsiLayout">
+                    <legend>Display</legend>
+                    <div class="ctsi-choices">
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="poster" checked><span>Poster</span></label></div>
+                        <div class="checkboxContainer" data-level="series" hidden><label><input is="emby-checkbox" type="checkbox" value="thumb" checked><span>Thumb</span></label></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="banner" checked><span>Banner</span></label></div>
+                        <div class="checkboxContainer" data-level="series" hidden><label><input is="emby-checkbox" type="checkbox" value="backdrop" checked><span>Backdrop</span></label></div>
+                    </div>
+                </fieldset>
+                <fieldset class="ctsi-group">
+                    <legend>Options</legend>
+                    <div class="ctsi-choices">
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ctsiAllLanguages"><span>All languages</span></label></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ctsiLabels"><span>Image labels</span></label></div>
+                    </div>
+                </fieldset>
+            </div>
+        </div>
+        <div id="ctsiStatus" class="ctsi-status" role="status" aria-live="polite"></div>
+        <div id="ctsiWork"></div>
+    </div>
+
+    <div id="ctsiNotificationsPanel" class="ctsi-panel" role="tabpanel" hidden>
+        <div class="ctsi-controls">
+            <p class="ctsi-description">Notify active administrator sessions when new images become available. <span id="ctsiNotificationSchedule"></span></p>
+            <fieldset class="ctsi-group" data-setting="NotifySeriesWhenAvailable">
+                <legend>Show images</legend>
+                <div class="ctsi-choices">
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Posters"><span>Posters</span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Thumbs"><span>Thumbs</span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Banners"><span>Banners</span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Backdrops"><span>Backdrops</span></label></div>
+                </div>
+            </fieldset>
+            <fieldset class="ctsi-group" data-setting="NotifyWhenAvailable">
+                <legend>Season images</legend>
+                <div class="ctsi-choices">
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Posters"><span>Posters</span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" value="Banners"><span>Banners</span></label></div>
+                </div>
+            </fieldset>
+        </div>
+    </div>
+
 </div>
-<div id="ctsiStatus" class="ctsi-status" role="status" aria-live="polite"></div><div id="ctsiWork" class="ctsi-work"></div>
 </div>
-<div id="ctsiSettingsPanel" hidden><h2>Notifications</h2><p>Choose which newly available show and season images trigger admin notifications.</p><label>Show images available<select is="emby-select" id="ctsiNotifySeriesAvailable" multiple data-empty-is-all="false"><option value="Posters">Show posters</option><option value="Thumbs">Show thumbs</option><option value="Banners">Show banners</option><option value="Backdrops">Show backdrops</option></select></label><label title="Availability scan runs every 30 days">Season images available<select is="emby-select" id="ctsiNotifyAvailable" multiple data-empty-is-all="false"><option value="Posters">Season posters</option><option value="Banners">Season banners</option></select></label><p id="ctsiNotificationScope">Notifications go to active administrator sessions when the availability task runs.</p></div>
-</div></div></div>
+</div>
