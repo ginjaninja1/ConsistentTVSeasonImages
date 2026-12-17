@@ -56,11 +56,11 @@
 #ctsiPage .ctsi-combobox input { padding-right: 2.5em; }
 #ctsiPage .ctsi-search-handle { position: absolute; right: .15em; bottom: 0; width: 2.4em; height: 3em; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 #ctsiPage .ctsi-search-handle::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-#ctsiPage .ctsi-search-results { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 30; max-height: 20em; overflow-y: auto; background: var(--ctsi-surface); border: 1px solid var(--ctsi-line); border-radius: .3em; box-shadow: 0 4px 14px #0005; }
-#ctsiPage .ctsi-search-result { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: .55em .8em; cursor: pointer; }
+#ctsiPage .ctsi-search-results { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 30; max-height: 20em; overflow-y: auto; border-radius: 1em; padding-top: .5em; }
+#ctsiPage .ctsi-search-result { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: .6em 1.25em; cursor: pointer; }
 #ctsiPage .ctsi-search-result:hover,
 #ctsiPage .ctsi-search-result:focus { background: var(--ctsi-highlight); outline: 0; }
-#ctsiPage .ctsi-search-progress { position: sticky; bottom: 0; padding: .5em; background: var(--ctsi-surface); border-top: 1px solid var(--ctsi-line); color: var(--ctsi-muted); font-size: .8em; text-align: center; }
+#ctsiPage .ctsi-search-progress { position: sticky; bottom: 0; padding: .6em; background: hsl(var(--background-hue), var(--background-saturation), var(--background-lightness)); border-top: 1px solid var(--ctsi-line); color: var(--ctsi-muted); font-size: .8em; text-align: center; }
 
 /* Show heading and hover preview */
 #ctsiPage .ctsi-show-heading { display: flex; align-items: center; gap: 1em; margin: .25em 0 .75em; }
@@ -198,13 +198,13 @@
         <div class="ctsi-controls">
             <div class="ctsi-fields">
                 <div class="selectContainer">
-                    <select is="emby-select" id="ctsiLevel" label="Manage">
+                    <select is="emby-select" id="ctsiLevel" label="Manage" data-menu="custom">
                         <option value="season">Seasons</option>
                         <option value="series">Show</option>
                     </select>
                 </div>
                 <div class="selectContainer">
-                    <select is="emby-select" id="ctsiFilter" label="Filter">
+                    <select is="emby-select" id="ctsiFilter" label="Filter" data-menu="custom">
                         <option value="all">All</option>
                         <option value="ignored">Ignored (0)</option>
                         <option value="show-missingposter">Missing Show Poster (0)</option>
@@ -228,13 +228,13 @@
                 <div class="ctsi-combobox">
                     <input is="emby-input" id="ctsiSearch" label="Find a show" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ctsiShows">
                     <button type="button" id="ctsiSearchHandle" class="ctsi-search-handle" title="Choose a show" aria-label="Choose a show" aria-controls="ctsiShows" aria-expanded="false"></button>
-                    <div id="ctsiShows" class="ctsi-search-results" role="listbox" hidden></div>
+                    <div id="ctsiShows" class="ctsi-search-results dialog dialog-blur" role="listbox" hidden></div>
                 </div>
                 <div class="selectContainer">
-                    <select is="emby-select" id="ctsiLayout" label="Display" multiple allselected-labeltext="All"></select>
+                    <select is="emby-select" id="ctsiLayout" label="Display" multiple data-virtualscroll="false" allselected-labeltext="All"></select>
                 </div>
                 <div class="selectContainer">
-                    <select is="emby-select" id="ctsiOptions" label="Options" multiple data-empty-is-all="false">
+                    <select is="emby-select" id="ctsiOptions" label="Options" multiple data-virtualscroll="false" data-empty-is-all="false">
                         <option value="languages">All languages</option>
                         <option value="labels">Image labels</option>
                     </select>
@@ -250,7 +250,7 @@
             <p class="ctsi-description">Notify active administrator sessions when new images become available. <span id="ctsiNotificationSchedule"></span></p>
             <div class="ctsi-fields ctsi-notification-fields">
                 <div class="selectContainer">
-                    <select is="emby-select" label="Show images" multiple data-empty-is-all="false" data-setting="NotifySeriesWhenAvailable">
+                    <select is="emby-select" label="Show images" multiple data-virtualscroll="false" data-empty-is-all="false" data-setting="NotifySeriesWhenAvailable">
                         <option value="Posters">Posters</option>
                         <option value="Thumbs">Thumbs</option>
                         <option value="Banners">Banners</option>
@@ -258,7 +258,7 @@
                     </select>
                 </div>
                 <div class="selectContainer">
-                    <select is="emby-select" label="Season images" multiple data-empty-is-all="false" data-setting="NotifyWhenAvailable">
+                    <select is="emby-select" label="Season images" multiple data-virtualscroll="false" data-empty-is-all="false" data-setting="NotifyWhenAvailable">
                         <option value="Posters">Posters</option>
                         <option value="Banners">Banners</option>
                     </select>

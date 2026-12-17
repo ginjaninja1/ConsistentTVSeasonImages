@@ -1724,19 +1724,22 @@ define(['connectionManager'], function(connectionManager) {
             });
         });
 
-        function updateFilterVisibility(level) {
+        var allFilterOptions = Array.prototype.slice.call(page.querySelector('#ctsiFilter').options);
+
+        // Emby's action sheet lists every option, including hidden ones, so only the level's options may be attached.
+        function showFiltersForLevel(level) {
             var filter = page.querySelector('#ctsiFilter'),
-                showFilters = ['show-missingposter', 'show-availableposter', 'show-missingbanner', 'show-availablebanner', 'show-missingthumb', 'show-availablethumb', 'show-missingbackdrop', 'show-availablebackdrop'],
-                seasonFilters = ['season-missingposter', 'season-missingposterspecial', 'season-availableposter', 'season-availableposterspecial', 'season-missingbanner', 'season-missingbannerspecial', 'season-availablebanner', 'season-availablebannerspecial'];
-            Array.prototype.forEach.call(filter.options, function(o) {
-                var shared = o.value === 'all' || o.value === 'ignored';
-                o.hidden = shared ? false : level === 'series' ? showFilters.indexOf(o.value) < 0 : seasonFilters.indexOf(o.value) < 0;
+                prefix = level === 'series' ? 'show-' : 'season-';
+            filter.textContent = '';
+            allFilterOptions.forEach(function(option) {
+                if (option.value === 'all' || option.value === 'ignored' || option.value.indexOf(prefix) === 0) filter.appendChild(option);
             });
+            updateAvailableOption();
         }
         page.querySelector('#ctsiLevel').addEventListener('change', function() {
             var level = this.value,
                 filter = page.querySelector('#ctsiFilter');
-            updateFilterVisibility(level);
+            showFiltersForLevel(level);
             applyLayoutPreference(level);
             filter.value = 'all';
             refreshFilterCounts();
@@ -1755,7 +1758,7 @@ define(['connectionManager'], function(connectionManager) {
             }
         })
         applyLayoutPreference('season');
-        updateFilterVisibility(page.querySelector('#ctsiLevel').value);
+        showFiltersForLevel(currentLevel());
 
         request('Settings').then(function(x) {
             notificationSelects.forEach(function(select) {
