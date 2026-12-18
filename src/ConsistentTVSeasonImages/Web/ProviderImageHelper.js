@@ -328,14 +328,43 @@ define(['connectionManager'], function(connectionManager) {
             return position;
         }
 
+        function imageLabel(candidate, index) {
+            if (candidate.Current) return 'Emby' + (candidate.Type === 'Backdrop' ? ' ' + (index + 1) : '');
+            return providerShort(candidate.Provider) + ' · ' + (candidate.Width || '?') + '×' + (candidate.Height || '?');
+        }
+
+        // Current images carry no dimensions in the data, so their label is completed from the loaded image (see watchImageSize).
+        function labelMarkup(candidate, index) {
+            var label = imageLabel(candidate, index);
+            return '<div class="ctsi-meta"><span class="ctsi-meta-text' + (candidate.Current ? '" data-size-label="' + esc(label) : ' provider-' + providerKey(candidate.Provider)) + '">' + esc(label) + '</span></div>';
+        }
+
+        function applyButton() {
+            return '<button type="button" class="ctsi-icon ctsi-now" title="Apply this image now" aria-label="Apply this image">✓</button>';
+        }
+
+        function removeButton(title, attrs) {
+            return '<button type="button" class="ctsi-icon ctsi-remove-current"' + (attrs || '') + ' title="' + esc(title) + '" aria-label="Remove this image">×</button>';
+        }
+
+        function watchImageSize(card) {
+            var img = card.querySelector('img'),
+                label = card.querySelector('.ctsi-meta-text[data-size-label]');
+            if (!label) return;
+            var show = function() {
+                if (img.naturalWidth) label.textContent = label.dataset.sizeLabel + ' · ' + img.naturalWidth + '×' + img.naturalHeight;
+            };
+            img.onload = show;
+            if (img.complete) show();
+        }
+
         function candidateCard(candidate, context, k, col) {
-            var src = candidateImage(candidate),
+            var current = !!candidate.Current,
+                src = candidateImage(candidate),
                 position = candidatePosition(candidate, k) || '?',
-                providerClass = ' provider-' + providerKey(candidate.Provider),
-                meta = providerShort(candidate.Provider) + ' · ' + (candidate.Width || '?') + '×' + (candidate.Height || '?'),
-                action = candidate.Current ? '<button class="ctsi-icon ctsi-remove-current" title="Remove this image from Emby; hold Ctrl to remove this type from all seasons">Remove</button>' : '<button class="ctsi-icon ctsi-now" title="Apply this image now">Apply</button>',
-                controls = context === 'compare' ? '<button class="ctsi-icon ctsi-clear" title="Clear this candidate; hold Ctrl to clear this type and column for all seasons" aria-label="Clear this candidate">×</button>' : '';
-            return '<div class="ctsi-card ' + candidate.Type.toLowerCase() + (candidate.Current ? ' current' : '') + '" draggable="true" data-origin="' + context + '" data-key="' + k + '" data-col="' + col + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-fallback="' + esc(candidate.Current ? '' : secure(candidate.Url)) + '">' + (candidate.Current ? '' : '<span class="ctsi-provider-position' + providerClass + '">' + position + '</span>') + '<div class="ctsi-meta">' + action + (candidate.Current ? '' : '<span class="ctsi-meta-text' + providerClass + '">' + esc(meta) + '</span>') + '</div>' + controls + '</div>';
+                actions = current ? removeButton('Remove this image from Emby; hold Ctrl to remove this type from all seasons') : applyButton(),
+                clear = context === 'compare' ? '<button type="button" class="ctsi-icon ctsi-clear" title="Clear this candidate; hold Ctrl to clear this type and column for all seasons" aria-label="Clear this candidate">×</button>' : '';
+            return '<div class="ctsi-card ' + candidate.Type.toLowerCase() + (current ? ' current' : '') + '" draggable="true" data-origin="' + context + '" data-key="' + k + '" data-col="' + col + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-fallback="' + esc(current ? '' : secure(candidate.Url)) + '">' + (current ? '' : '<span class="ctsi-provider-position provider-' + providerKey(candidate.Provider) + '">' + position + '</span>') + labelMarkup(candidate) + actions + clear + '</div>';
         }
 
         function diagnosticGhosts(season, type) {
@@ -456,14 +485,11 @@ define(['connectionManager'], function(connectionManager) {
             return secure(candidate.ThumbnailUrl || candidate.Url);
         }
 
-        function seriesCard(candidate, provider, index, showRemove) {
+        function seriesCard(candidate, index) {
             var type = candidate.Type,
-                shape = type.toLowerCase(),
                 current = !!candidate.Current,
-                src = seriesImageUrl(candidate),
-                label = current ? 'Emby' + (type === 'Backdrop' ? ' ' + (index + 1) : '') : providerShort(candidate.Provider) + ' · ' + (candidate.Width || '?') + '×' + (candidate.Height || '?'),
-                remove = current && showRemove !== false ? '<button type="button" class="ctsi-icon ctsi-remove-current" data-series-remove="true" data-type="' + type + '" data-index="' + (index || 0) + '" title="Remove local ' + type + '">Remove</button>' : '';
-            return '<div class="ctsi-card ' + shape + (current ? ' current ctsi-series-source' : ' ctsi-series-source') + '" draggable="true" data-series-type="' + type + '" data-current="' + current + '" data-index="' + (index || 0) + '" data-provider="' + esc(candidate.Provider || '') + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '"><div class="ctsi-meta">' + remove + '<span class="ctsi-meta-text">' + esc(label) + '</span></div></div>';
+                actions = current ? removeButton('Remove local ' + type, ' data-series-remove="true" data-type="' + type + '" data-index="' + (index || 0) + '"') : applyButton();
+            return '<div class="ctsi-card ' + type.toLowerCase() + (current ? ' current' : '') + ' ctsi-series-source" draggable="true" data-series-type="' + type + '" data-current="' + current + '" data-index="' + (index || 0) + '" data-provider="' + esc(candidate.Provider || '') + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(seriesImageUrl(candidate)) + '">' + labelMarkup(candidate, index) + actions + '</div>';
         }
 
         function seriesRow(type, images) {
@@ -474,7 +500,7 @@ define(['connectionManager'], function(connectionManager) {
                     return !x.Current;
                 }),
                 providerContent = remote.length ? remote.map(function(x, i) {
-                    return seriesCard(x, x.Provider, i);
+                    return seriesCard(x, i);
                 }).join('') : '<span>No provider images</span>';
 
             function lane(currentContent, index, extraClass) {
@@ -485,7 +511,7 @@ define(['connectionManager'], function(connectionManager) {
                 for (var n = 0; n < local.length; n++) {
                     var backdrop = local[n],
                         index = backdrop.Index === undefined ? n : backdrop.Index;
-                    rows += lane(seriesCard(backdrop, 'Emby', index), index);
+                    rows += lane(seriesCard(backdrop, index), index);
                 }
                 var nextIndex = 0;
                 while (local.some(function(backdrop, n) {
@@ -493,7 +519,7 @@ define(['connectionManager'], function(connectionManager) {
                     })) nextIndex++;
                 rows += lane('<span>＋ Add backdrop</span>', nextIndex, 'ctsi-backdrop-add');
             } else {
-                var currentContent = local.length ? seriesCard(local[0], 'Emby', 0) : '<span>None</span>';
+                var currentContent = local.length ? seriesCard(local[0], 0) : '<span>None</span>';
                 rows = lane(currentContent, 0);
             }
             return '<section class="ctsi-season ctsi-series-season"><div class="ctsi-season-title-row"><h3>Show ' + esc(type) + '</h3></div>' + rows + '</section>';
@@ -518,20 +544,55 @@ define(['connectionManager'], function(connectionManager) {
             return target.dataset.type || target.dataset.seriesType || (target.closest('[data-series-type]') ? target.closest('[data-series-type]').dataset.seriesType : '');
         }
 
+        function seriesCandidate(card) {
+            return {
+                Current: card.dataset.current === 'true',
+                Type: card.dataset.seriesType,
+                Url: card.dataset.url,
+                Provider: card.dataset.provider,
+                ImageItemId: state.data.SeriesId,
+                Index: Number(card.dataset.index || 0),
+                ImageTag: card.dataset.imageTag
+            };
+        }
+
+        // Shared by drag/drop and the apply tick so both send identical requests.
+        function applySeriesImage(c, dest, cell) {
+            var targetIndex = cell.dataset.index;
+            cell.classList.add('ctsi-applying');
+            return post('Apply', {
+                SeriesId: state.data.SeriesId,
+                ImageType: dest,
+                ImageUrl: c.Current ? null : c.Url,
+                SourceItemId: c.Current ? state.data.SeriesId : null,
+                SourceImageType: c.Type,
+                SourceImageIndex: c.Index,
+                SourceImageTag: c.ImageTag,
+                ImageIndex: dest === 'Backdrop' ? (targetIndex !== undefined ? Number(targetIndex) : null) : c.Index
+            }).then(function() {
+                return request('Fetch', {
+                    SeriesId: state.data.SeriesId,
+                    SeriesOnly: true,
+                    IncludeAllLanguages: includeAllLanguages()
+                });
+            }).then(function(data) {
+                state.data.SeriesArtwork = data.SeriesArtwork;
+                state.refreshToken = Date.now();
+                renderSeriesArtwork();
+                toast('Series ' + dest.toLowerCase() + ' updated.');
+            }).catch(function(error) {
+                toast('Could not apply image: ' + (error.message || error));
+            }).finally(function() {
+                if (cell.isConnected) cell.classList.remove('ctsi-applying');
+            });
+        }
+
         function bindSeriesArtwork() {
             page.querySelectorAll('.ctsi-series-source').forEach(function(card) {
                 card.ondragstart = function(e) {
                     var type = card.dataset.seriesType,
                         payload = {
-                            candidate: {
-                                Current: card.dataset.current === 'true',
-                                Type: type,
-                                Url: card.dataset.url,
-                                Provider: card.dataset.provider,
-                                ImageItemId: state.data.SeriesId,
-                                Index: Number(card.dataset.index || 0),
-                                ImageTag: card.dataset.imageTag
-                            },
+                            candidate: seriesCandidate(card),
                             sourceType: type
                         };
                     var json = JSON.stringify(payload);
@@ -568,38 +629,12 @@ define(['connectionManager'], function(connectionManager) {
                         return;
                     }
                     var c = payload.candidate,
-                        dest = seriesTargetType(cell),
-                        targetIndex = cell.dataset.index;
+                        dest = seriesTargetType(cell);
                     if (!c || c.Type !== dest && !(dest === 'Thumb' && c.Type === 'Backdrop')) {
                         toast('This image cannot be used here.');
                         return;
                     }
-                    cell.classList.add('ctsi-applying');
-                    post('Apply', {
-                        SeriesId: state.data.SeriesId,
-                        ImageType: dest,
-                        ImageUrl: c.Current ? null : c.Url,
-                        SourceItemId: c.Current ? state.data.SeriesId : null,
-                        SourceImageType: c.Type,
-                        SourceImageIndex: c.Index,
-                        SourceImageTag: c.ImageTag,
-                        ImageIndex: dest === 'Backdrop' ? (targetIndex !== undefined ? Number(targetIndex) : null) : c.Index
-                    }).then(function() {
-                        return request('Fetch', {
-                            SeriesId: state.data.SeriesId,
-                            SeriesOnly: true,
-                            IncludeAllLanguages: includeAllLanguages()
-                        });
-                    }).then(function(data) {
-                        state.data.SeriesArtwork = data.SeriesArtwork;
-                        state.refreshToken = Date.now();
-                        renderSeriesArtwork();
-                        toast('Series ' + dest.toLowerCase() + ' updated.');
-                    }).catch(function(error) {
-                        toast('Could not apply image: ' + (error.message || error));
-                    }).finally(function() {
-                        if (cell.isConnected) cell.classList.remove('ctsi-applying');
-                    });
+                    applySeriesImage(c, dest, cell);
                 };
             });
             page.querySelectorAll('.ctsi-series-source img').forEach(function(img) {
@@ -611,6 +646,15 @@ define(['connectionManager'], function(connectionManager) {
                         card.draggable = false;
                         card.classList.remove('ctsi-series-source');
                     } else if (card) card.classList.add('image-error');
+                };
+                watchImageSize(img.closest('.ctsi-series-source'));
+            });
+            page.querySelectorAll('.ctsi-series-source .ctsi-now').forEach(function(button) {
+                button.onclick = function(e) {
+                    e.stopPropagation();
+                    var card = button.closest('.ctsi-series-source'),
+                        cell = card.closest('.ctsi-lane').querySelector('.ctsi-series-target');
+                    applySeriesImage(seriesCandidate(card), seriesTargetType(cell), cell);
                 };
             });
             page.querySelectorAll('[data-series-remove="true"]').forEach(function(button) {
@@ -1319,6 +1363,7 @@ define(['connectionManager'], function(connectionManager) {
                         img.src = fallback;
                     } else card.classList.add('image-error');
                 };
+                watchImageSize(card);
                 var now = card.querySelector('.ctsi-now');
                 if (now) now.onclick = function(e) {
                     e.stopPropagation();
