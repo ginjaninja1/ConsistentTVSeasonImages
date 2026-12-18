@@ -292,6 +292,8 @@ define(['connectionManager'], function(connectionManager) {
                 Current: true,
                 SeasonId: season.Id,
                 ImageItemId: itemId,
+                Width: type === 'Poster' ? season.CurrentPosterWidth : season.CurrentBannerWidth,
+                Height: type === 'Poster' ? season.CurrentPosterHeight : season.CurrentBannerHeight,
                 ImageTag: imageTag,
                 Type: type,
                 Provider: 'Current'
@@ -328,23 +330,30 @@ define(['connectionManager'], function(connectionManager) {
             return position;
         }
 
-        function imageLabel(candidate, index) {
-            if (candidate.Current) return 'Emby' + (candidate.Type === 'Backdrop' ? ' ' + (index + 1) : '');
-            return providerShort(candidate.Provider) + ' · ' + (candidate.Width || '?') + '×' + (candidate.Height || '?');
+        function hasSize(candidate) {
+            return !!(candidate.Width && candidate.Height);
         }
 
-        // Current images carry no dimensions in the data, so their label is completed from the loaded image (see watchImageSize).
+        function imageLabel(candidate, index) {
+            var name = candidate.Current ? 'Emby' + (candidate.Type === 'Backdrop' ? ' ' + (index + 1) : '') : providerShort(candidate.Provider),
+                size = hasSize(candidate) ? candidate.Width + '×' + candidate.Height : candidate.Current ? '' : '?×?';
+            return size ? name + ' · ' + size : name;
+        }
+
+        // Emby has not always probed a current image's size, so without one the label is completed from the loaded image (see watchImageSize).
         function labelMarkup(candidate, index) {
-            var label = imageLabel(candidate, index);
-            return '<div class="ctsi-meta"><span class="ctsi-meta-text' + (candidate.Current ? '" data-size-label="' + esc(label) : ' provider-' + providerKey(candidate.Provider)) + '">' + esc(label) + '</span></div>';
+            var label = imageLabel(candidate, index),
+                unsized = candidate.Current && !hasSize(candidate);
+            return '<div class="ctsi-meta"><span class="ctsi-meta-text' + (candidate.Current ? '' : ' provider-' + providerKey(candidate.Provider)) + '"' + (unsized ? ' data-size-label="' + esc(label) + '"' : '') + '>' + esc(label) + '</span></div>';
         }
 
         function applyButton() {
             return '<button type="button" class="ctsi-icon ctsi-now" title="Apply this image now" aria-label="Apply this image">✓</button>';
         }
 
-        function removeButton(title, attrs) {
-            return '<button type="button" class="ctsi-icon ctsi-remove-current"' + (attrs || '') + ' title="' + esc(title) + '" aria-label="Remove this image">×</button>';
+        // bulk: Ctrl turns this action into one that affects more than this image, and the button says so.
+        function removeButton(title, attrs, bulk) {
+            return '<button type="button" class="ctsi-icon ctsi-remove-current' + (bulk ? ' ctsi-bulk' : '') + '"' + (attrs || '') + ' title="' + esc(title) + '" aria-label="Remove this image">×</button>';
         }
 
         function watchImageSize(card) {
@@ -362,8 +371,8 @@ define(['connectionManager'], function(connectionManager) {
             var current = !!candidate.Current,
                 src = candidateImage(candidate),
                 position = candidatePosition(candidate, k) || '?',
-                actions = current ? removeButton('Remove this image from Emby; hold Ctrl to remove this type from all seasons') : applyButton(),
-                clear = context === 'compare' ? '<button type="button" class="ctsi-icon ctsi-clear" title="Clear this candidate; hold Ctrl to clear this type and column for all seasons" aria-label="Clear this candidate">×</button>' : '';
+                actions = current ? removeButton('Remove this image from Emby; hold Ctrl to remove this type from all seasons', '', true) : applyButton(),
+                clear = context === 'compare' ? '<button type="button" class="ctsi-icon ctsi-clear ctsi-bulk" title="Clear this candidate; hold Ctrl to clear this type and column for all seasons" aria-label="Clear this candidate">×</button>' : '';
             return '<div class="ctsi-card ' + candidate.Type.toLowerCase() + (current ? ' current' : '') + '" draggable="true" data-origin="' + context + '" data-key="' + k + '" data-col="' + col + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-fallback="' + esc(current ? '' : secure(candidate.Url)) + '">' + (current ? '' : '<span class="ctsi-provider-position provider-' + providerKey(candidate.Provider) + '">' + position + '</span>') + labelMarkup(candidate) + actions + clear + '</div>';
         }
 
@@ -488,7 +497,8 @@ define(['connectionManager'], function(connectionManager) {
         function seriesCard(candidate, index) {
             var type = candidate.Type,
                 current = !!candidate.Current,
-                actions = current ? removeButton('Remove local ' + type, ' data-series-remove="true" data-type="' + type + '" data-index="' + (index || 0) + '"') : applyButton();
+                backdrop = type === 'Backdrop',
+                actions = current ? removeButton(backdrop ? 'Remove this backdrop; hold Ctrl to remove all backdrops from the show' : 'Remove local ' + type, ' data-series-remove="true" data-type="' + type + '" data-index="' + (index || 0) + '"', backdrop) : applyButton();
             return '<div class="ctsi-card ' + type.toLowerCase() + (current ? ' current' : '') + ' ctsi-series-source" draggable="true" data-series-type="' + type + '" data-current="' + current + '" data-index="' + (index || 0) + '" data-provider="' + esc(candidate.Provider || '') + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(seriesImageUrl(candidate)) + '">' + labelMarkup(candidate, index) + actions + '</div>';
         }
 
@@ -661,17 +671,35 @@ define(['connectionManager'], function(connectionManager) {
                 button.onclick = function(e) {
                     e.stopPropagation();
                     button.disabled = true;
-                    postDeleteSeries(button.dataset.type, Number(button.dataset.index || 0));
+                    var type = button.dataset.type,
+                        indexes = [Number(button.dataset.index || 0)];
+                    if (e.ctrlKey && type === 'Backdrop') indexes = currentBackdropIndexes();
+                    postDeleteSeries(type, indexes);
                 };
             });
         }
 
-        function postDeleteSeries(type, index) {
-            del('Image', {
-                SeriesId: state.data.SeriesId,
-                ImageType: type,
-                ImageIndex: index
-            }).then(function() {
+        function currentBackdropIndexes() {
+            return state.data.SeriesArtwork.Backdrops.filter(function(backdrop) {
+                return backdrop.Current;
+            }).map(function(backdrop) {
+                return backdrop.Index;
+            });
+        }
+
+        // Highest index first, so removing one image never renumbers one still to be removed.
+        function postDeleteSeries(type, indexes) {
+            indexes.slice().sort(function(a, b) {
+                return b - a;
+            }).reduce(function(chain, index) {
+                return chain.then(function() {
+                    return del('Image', {
+                        SeriesId: state.data.SeriesId,
+                        ImageType: type,
+                        ImageIndex: index
+                    });
+                });
+            }, Promise.resolve()).then(function() {
                 return request('Fetch', {
                     SeriesId: state.data.SeriesId,
                     SeriesOnly: true
@@ -686,7 +714,7 @@ define(['connectionManager'], function(connectionManager) {
                     return discover(true, true);
                 });
             }).then(function() {
-                toast('Series ' + type.toLowerCase() + ' removed.');
+                toast(indexes.length > 1 ? 'All series backdrops removed.' : 'Series ' + type.toLowerCase() + ' removed.');
             }).catch(function(error) {
                 toast('Could not remove image: ' + (error.message || error));
             });
@@ -1332,6 +1360,35 @@ define(['connectionManager'], function(connectionManager) {
             cell.classList.remove('edge-left', 'edge-right', 'drop-valid', 'drop-invalid', 'drop-cross-season', 'drop-all-seasons');
         }
 
+        // Drag preview for a multi-image drag: the tile with three ghosts cascaded behind it.
+        function setBatchDragImage(e, card) {
+            var rect = card.getBoundingClientRect(),
+                step = 8,
+                layers = 3,
+                stack = document.createElement('div'),
+                tile = card.cloneNode(true);
+            stack.className = 'ctsi-drag-stack';
+            stack.style.width = rect.width + step * layers + 'px';
+            stack.style.height = rect.height + step * layers + 'px';
+            for (var n = layers; n >= 1; n--) {
+                var ghost = document.createElement('div');
+                ghost.className = 'ctsi-drag-ghost';
+                ghost.style.cssText = 'left:' + n * step + 'px;top:' + n * step + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px;opacity:' + (1 - n * .2);
+                stack.appendChild(ghost);
+            }
+            tile.classList.add('ctsi-drag-all');
+            tile.style.cssText = 'left:0;top:0;width:' + rect.width + 'px;height:' + rect.height + 'px';
+            tile.querySelectorAll('img').forEach(function(img) {
+                img.loading = 'eager';
+            });
+            stack.appendChild(tile);
+            page.appendChild(stack);
+            e.dataTransfer.setDragImage(stack, e.clientX - rect.left, e.clientY - rect.top);
+            setTimeout(function() {
+                stack.remove();
+            }, 0);
+        }
+
         function bind() {
             page.querySelectorAll('.ctsi-card').forEach(function(card) {
                 card.ondragstart = function(e) {
@@ -1344,6 +1401,7 @@ define(['connectionManager'], function(connectionManager) {
                     e.dataTransfer.setData('application/x-ctsi-' + type, '1');
                     if (season) e.dataTransfer.setData('application/x-ctsi-season-' + season.dataset.seasonIndex, '1');
                     if (data.batch) {
+                        setBatchDragImage(e, card);
                         e.dataTransfer.setData('application/x-ctsi-all-seasons', '1');
                         card.classList.add('ctsi-drag-all');
                         page.classList.add('ctsi-ctrl-down');

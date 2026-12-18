@@ -16,8 +16,6 @@
     --ctsi-danger: #d45b66;
     --ctsi-danger-strong: #b00020;
     --ctsi-danger-tint: rgba(212, 91, 102, .18);
-    --ctsi-info: #39aaff;
-    --ctsi-info-tint: rgba(57, 170, 255, .16);
     --ctsi-caution: #e59a18;
     --ctsi-caution-strong: #a56a00;
     --ctsi-caution-tint: rgba(229, 154, 24, .16);
@@ -121,7 +119,6 @@
 
 /* Drop states */
 #ctsiPage .ctsi-slot.drop-valid { border-color: var(--ctsi-success); background: var(--ctsi-success-tint); box-shadow: inset 0 0 0 3px var(--ctsi-success-strong), 0 0 8px var(--ctsi-success); }
-#ctsiPage .ctsi-current .ctsi-slot:not(.ctsi-series-target).drop-valid { border-color: var(--ctsi-info); background: var(--ctsi-info-tint); box-shadow: inset 0 0 0 3px var(--ctsi-info), 0 0 8px var(--ctsi-info); }
 #ctsiPage :is(.ctsi-compare, .ctsi-new) .ctsi-slot.drop-valid.drop-cross-season { border-color: var(--ctsi-caution); background: var(--ctsi-caution-tint); box-shadow: inset 0 0 0 3px var(--ctsi-caution), 0 0 8px var(--ctsi-caution); }
 #ctsiPage .ctsi-slot.drop-valid.drop-all-seasons.drop-all-seasons { border-color: var(--ctsi-bulk); background: var(--ctsi-bulk-tint); box-shadow: inset 0 0 0 3px var(--ctsi-bulk-strong), 0 0 10px var(--ctsi-bulk); }
 #ctsiPage .ctsi-slot.drop-invalid { border-color: var(--ctsi-danger); background: var(--ctsi-danger-tint); }
@@ -140,6 +137,10 @@
 #ctsiPage .ctsi-applying::before { content: ""; position: absolute; inset: 0; z-index: 8; background: #0008; }
 #ctsiPage .ctsi-applying::after { content: ""; position: absolute; left: 50%; top: 50%; z-index: 9; width: 34px; height: 34px; margin: -21px 0 0 -21px; border: 4px solid #fff5; border-top-color: var(--ctsi-success); border-radius: 50%; animation: ctsi-spin .75s linear infinite; }
 @keyframes ctsi-spin { to { transform: rotate(360deg); } }
+/* Multi-image drag preview: the dragged tile on top of three cascaded ghosts. It is built off-screen and only ever captured by setDragImage. */
+#ctsiPage .ctsi-drag-stack { position: fixed; left: -10000px; top: 0; pointer-events: none; }
+#ctsiPage .ctsi-drag-stack > * { position: absolute; box-sizing: border-box; }
+#ctsiPage .ctsi-drag-ghost { border: 2px dashed var(--ctsi-bulk); background: linear-gradient(var(--ctsi-bulk-tint), var(--ctsi-bulk-tint)), #1c1c1c; }
 
 /* Tile overlays and actions: the label sits at the top, the actions at the bottom right, so toggling labels never moves a button */
 #ctsiPage .ctsi-meta { position: absolute; inset: 0 0 auto; z-index: 3; padding: .26em; color: #fff; font-size: .72em; font-weight: 700; text-align: center; pointer-events: none; }
@@ -154,8 +155,9 @@
 #ctsiPage .ctsi-remove-current, #ctsiPage .ctsi-clear { background: var(--ctsi-danger-strong); }
 #ctsiPage .ctsi-clear { right: 29px; }
 #ctsiPage :is(.ctsi-remove-current, .ctsi-clear):is(:hover, :focus) { background: #800018; }
-#ctsiPage.ctsi-ctrl-down :is(.ctsi-remove-current, .ctsi-clear) { background: var(--ctsi-bulk-strong); box-shadow: 0 0 8px var(--ctsi-bulk); }
-#ctsiPage.ctsi-ctrl-down :is(.ctsi-remove-current, .ctsi-clear):is(:hover, :focus) { background: #8d4ddd; }
+/* Purple while Ctrl is held marks an action that will affect more than this one image */
+#ctsiPage.ctsi-ctrl-down .ctsi-bulk { background: var(--ctsi-bulk-strong); box-shadow: 0 0 8px var(--ctsi-bulk); }
+#ctsiPage.ctsi-ctrl-down .ctsi-bulk:is(:hover, :focus) { background: #8d4ddd; }
 
 /* Provider placeholders */
 #ctsiPage .ctsi-provider-ghost { position: relative; flex: none; box-sizing: border-box; width: var(--ctsi-tile-w); height: var(--ctsi-tile-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45em; padding: .7em; overflow: hidden; text-align: center; border: 2px dashed var(--ctsi-line); background: var(--ctsi-well); }
