@@ -1,6 +1,6 @@
-# Consistent TV Season Images
+# TV Image Doctor
 
-Consistent TV Season Images is an Emby Server plugin for reviewing and standardising poster and banner artwork across every season of a TV series.
+TV Image Doctor is an Emby Server plugin for reviewing and standardising poster and banner artwork across every season of a TV series.
 
 Instead of editing each season separately, the plugin presents the current artwork and the available images from Emby's registered TheMovieDB and TheTVDB providers in one comparison workspace. This makes it easier to choose a visually consistent set and apply it across the series.
 
@@ -26,7 +26,7 @@ Provider requests are rate-limited, have a 30-second timeout, and retry transien
 
 ## Using the plugin
 
-1. Open **Consistent TV Season Images** from the Emby administration interface.
+1. Open **TV Image Doctor** from the Emby administration interface.
 2. Filter the library or search for a show, then select **Load show**.
 3. Choose whether to display posters, banners, or both. Enable all languages if required.
 4. Review the current artwork and the provider image pools for each season.

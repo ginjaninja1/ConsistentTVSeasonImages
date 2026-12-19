@@ -1,6 +1,6 @@
 using MediaBrowser.Model.Plugins;
 
-namespace ConsistentTVSeasonImages.Configuration
+namespace TVImageDoctor.Configuration
 {
     public class PluginConfiguration : BasePluginConfiguration
     {

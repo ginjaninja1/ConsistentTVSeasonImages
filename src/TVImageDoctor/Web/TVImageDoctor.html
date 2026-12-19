@@ -1,0 +1,271 @@
+<div id="tvidPage" class="view flex flex-direction-column tvid-hide-labels" data-controller="__plugin/TVImageDoctorJs" data-title="TV Image Doctor" data-require="emby-input,emby-button,emby-select">
+<style>
+/* Colours come from the active Emby theme. Fixed colours are reserved for
+   semantic states and for anything drawn on top of artwork. */
+#tvidPage {
+    --tvid-text-channels: var(--theme-text-color-hue), var(--theme-text-color-saturation), var(--theme-text-color-lightness);
+    --tvid-surface: hsl(var(--background-hue), var(--background-saturation), var(--background-lightness));
+    --tvid-well: hsla(var(--tvid-text-channels), .06);
+    --tvid-muted: hsla(var(--tvid-text-channels), var(--theme-secondary-text-color-alpha));
+    --tvid-line: var(--line-background);
+    --tvid-highlight: hsla(var(--theme-primary-color-hue), var(--theme-primary-color-saturation), var(--theme-primary-color-lightness), .19);
+
+    --tvid-success: #4caf50;
+    --tvid-success-strong: #198c2d;
+    --tvid-success-tint: rgba(76, 175, 80, .16);
+    --tvid-danger: #d45b66;
+    --tvid-danger-strong: #b00020;
+    --tvid-danger-tint: rgba(212, 91, 102, .18);
+    --tvid-caution: #e59a18;
+    --tvid-caution-strong: #a56a00;
+    --tvid-caution-tint: rgba(229, 154, 24, .16);
+    --tvid-bulk: #a75ce0;
+    --tvid-bulk-strong: #6d2ca4;
+    --tvid-bulk-tint: rgba(167, 92, 224, .18);
+    --tvid-tvdb: #62d477;
+    --tvid-tmdb: #55b9ff;
+
+    --tvid-tile-w: 135px;
+    --tvid-tile-h: 202.5px;
+    --tvid-add-w: 34px;
+    --tvid-gap: 4px;
+}
+#tvidPage .tvid-content { max-width: none; }
+#tvidPage [hidden] { display: none; }
+
+/* Page structure: shared by both tabs */
+#tvidPage .tvid-tabs { display: flex; gap: .5em; margin-bottom: 1.5em; }
+#tvidPage .tvid-tabs button { margin: 0; min-width: 9em; justify-content: center; }
+#tvidPage .tvid-controls { display: grid; gap: 1.25em; }
+#tvidPage .tvid-controls .selectContainer { margin: 0; min-width: 0; }
+#tvidPage .tvid-fields { display: grid; grid-template-columns: 9em minmax(11em, 1.3fr) minmax(14em, 1.7fr) minmax(9em, 1fr) minmax(9em, 1fr); gap: 1em; align-items: end; }
+/* Emby lays select labels out beside the field and input labels above it */
+#tvidPage .tvid-fields .selectLabel { flex-direction: column; align-items: stretch; }
+#tvidPage .tvid-fields .selectLabelText { margin: 0 0 .1em; }
+/* min-width also beats the inline width that multi-selects set from their selected text */
+#tvidPage .tvid-fields .emby-select-wrapper { margin: 0; min-width: 100%; max-width: 100%; }
+#tvidPage .tvid-fields .emby-select-selectedName:empty::after { content: "None"; }
+#tvidPage .tvid-notification-fields { grid-template-columns: repeat(2, minmax(12em, 20em)); }
+#tvidPage .tvid-description { margin: 0; color: var(--tvid-muted); }
+#tvidPage .tvid-status { min-height: 1.5em; margin: 1em 0 .5em; color: var(--tvid-muted); }
+
+/* Show finder */
+#tvidPage .tvid-combobox { position: relative; min-width: 0; }
+#tvidPage .tvid-combobox input { padding-right: 2.5em; }
+#tvidPage .tvid-search-handle { position: absolute; right: .15em; bottom: 0; width: 2.4em; height: 3em; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+#tvidPage .tvid-search-handle::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+#tvidPage .tvid-search-results { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 30; max-height: 20em; overflow-y: auto; border-radius: 1em; padding-top: .5em; }
+#tvidPage .tvid-search-result { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: .6em 1.25em; cursor: pointer; }
+#tvidPage .tvid-search-result:hover,
+#tvidPage .tvid-search-result:focus { background: var(--tvid-highlight); outline: 0; }
+#tvidPage .tvid-search-progress { position: sticky; bottom: 0; padding: .6em; background: hsl(var(--background-hue), var(--background-saturation), var(--background-lightness)); border-top: 1px solid var(--tvid-line); color: var(--tvid-muted); font-size: .8em; text-align: center; }
+
+/* Show heading and hover preview */
+#tvidPage .tvid-show-heading { display: flex; align-items: center; gap: 1em; margin: .25em 0 .75em; }
+#tvidPage .tvid-show-heading h2 { position: relative; margin: 0; }
+#tvidPage .tvid-show-heading h2 a { color: inherit; text-decoration: underline; }
+#tvidPage .tvid-ignore { margin: 0; font-size: .85em; }
+#tvidPage .tvid-show-preview { display: none; position: absolute; left: 0; top: calc(100% + .4em); z-index: 40; align-items: flex-start; gap: .5em; padding: .5em; border: 1px solid var(--tvid-line); border-radius: .3em; background: var(--tvid-surface); box-shadow: 0 5px 18px #0007; font-size: 1rem; font-weight: 400; line-height: normal; }
+#tvidPage .tvid-show-heading h2:not(.tvid-preview-suppressed):is(:hover, :focus-within) .tvid-show-preview { display: flex; }
+#tvidPage .tvid-show-preview-image { display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--tvid-well); color: var(--tvid-muted); font-size: .7em; text-align: center; }
+#tvidPage .tvid-show-preview-image.poster { width: 160px; aspect-ratio: 2/3; }
+#tvidPage .tvid-show-preview-image.banner { width: 360px; aspect-ratio: 5/1; }
+#tvidPage .tvid-show-preview-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#tvidPage .tvid-show-preview-image span,
+#tvidPage .tvid-show-preview-image.missing img { display: none; }
+#tvidPage .tvid-show-preview-image.missing span { display: block; padding: .6em; }
+
+/* Panes and seasons */
+#tvidPage .tvid-panes { display: flex; align-items: flex-start; gap: 1em; overflow-x: auto; }
+#tvidPage .tvid-pane { flex: 1 0 620px; min-width: 0; }
+#tvidPage .tvid-season { margin-bottom: 1em; }
+#tvidPage .tvid-season-title-row { position: relative; min-height: 34px; display: flex; align-items: flex-end; margin-bottom: var(--tvid-gap); }
+#tvidPage .tvid-season h3 { position: absolute; left: 0; bottom: 0; z-index: 1; margin: 0; font-size: 1em; line-height: 1.3; max-width: var(--tvid-tile-w); }
+#tvidPage .tvid-pane-controls { display: flex; align-items: center; gap: var(--tvid-gap); margin-left: .75em; }
+#tvidPage .tvid-pane-count { font-size: .8em; color: var(--tvid-muted); }
+#tvidPage .tvid-pane-controls button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--tvid-line); border-radius: .3em; background: var(--tvid-well); color: inherit; font: inherit; cursor: pointer; }
+#tvidPage .tvid-pane-controls button:disabled { opacity: .4; cursor: default; }
+
+/* Column headers: same widths and gap as the lane below, so they align */
+#tvidPage .tvid-heading-row { display: flex; gap: var(--tvid-gap); }
+#tvidPage .tvid-heading-current,
+#tvidPage .tvid-header-column { width: var(--tvid-tile-w); flex: none; }
+#tvidPage .tvid-heading-add { width: var(--tvid-add-w); flex: none; }
+#tvidPage .tvid-header-column { height: 34px; position: relative; display: flex; align-items: center; justify-content: center; }
+#tvidPage .tvid-apply-all { margin: 0; padding: .4em .5em; font-size: .7em; white-space: nowrap; background: var(--tvid-success-strong); color: #fff; }
+#tvidPage .tvid-header-select,
+#tvidPage .tvid-header-remove { position: absolute; bottom: 4px; width: 21px; height: 21px; padding: 0; color: #fff; font-size: .8em; line-height: 1; cursor: pointer; }
+#tvidPage .tvid-header-select { left: 0; border: 2px solid var(--tvid-success); border-radius: 3px; background: transparent; }
+#tvidPage .tvid-header-column.selected .tvid-header-select { background: var(--tvid-success-strong); }
+#tvidPage .tvid-header-remove { right: 0; border: 0; border-radius: 50%; background: var(--tvid-danger-strong); }
+
+/* Lane: fixed workspace of columns on the left, scrolling pool on the right */
+#tvidPage .tvid-lane { display: flex; gap: var(--tvid-gap); margin-bottom: 6px; min-width: 0; }
+#tvidPage .tvid-series-season .tvid-lane:is(.thumb, .backdrop) { --tvid-tile-w: 240px; --tvid-tile-h: 135px; }
+#tvidPage .tvid-workspace { display: flex; align-items: flex-start; gap: var(--tvid-gap); flex: none; }
+#tvidPage .tvid-slot-wrap { width: var(--tvid-tile-w); flex: none; text-align: center; }
+#tvidPage .tvid-slot { position: relative; box-sizing: border-box; width: var(--tvid-tile-w); height: var(--tvid-tile-h); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px dashed var(--tvid-line); background: var(--tvid-well); transition: border-color .12s, background-color .12s; }
+#tvidPage .tvid-column-selected .tvid-slot { border-color: var(--tvid-success); }
+#tvidPage .tvid-slot-wrap.tvid-new { width: var(--tvid-add-w); }
+#tvidPage .tvid-new .tvid-slot { width: var(--tvid-add-w); border: 2px solid var(--tvid-success); background: var(--tvid-success-tint); color: var(--theme-accent-text-color); cursor: pointer; }
+#tvidPage .tvid-plus-circle { display: flex; align-items: center; justify-content: center; width: 25px; height: 25px; border: 2px solid currentColor; border-radius: 50%; line-height: 1; }
+#tvidPage .tvid-backdrop-add .tvid-slot { border-color: var(--tvid-success); color: var(--theme-accent-text-color); font-weight: 600; }
+#tvidPage .tvid-next-missing { display: block; width: 100%; padding: 2px 0 0; border: 0; background: transparent; color: var(--tvid-muted); font: inherit; font-size: .7em; cursor: pointer; }
+#tvidPage .tvid-next-missing:is(:hover, :focus-visible) { color: var(--theme-accent-text-color); outline: 0; }
+
+#tvidPage .tvid-pool { flex: 1 1 180px; min-width: 0; align-self: flex-start; overflow-x: scroll; background: var(--tvid-well); border: 1px solid var(--tvid-line); border-bottom-color: var(--tvid-success); scrollbar-color: var(--tvid-success) var(--tvid-well); }
+#tvidPage .tvid-strip { display: flex; width: max-content; min-height: var(--tvid-tile-h); }
+#tvidPage .tvid-strip > span { align-self: center; padding: 0 1em; color: var(--tvid-muted); }
+
+/* Drop states */
+#tvidPage .tvid-slot.drop-valid { border-color: var(--tvid-success); background: var(--tvid-success-tint); box-shadow: inset 0 0 0 3px var(--tvid-success-strong), 0 0 8px var(--tvid-success); }
+#tvidPage :is(.tvid-compare, .tvid-new) .tvid-slot.drop-valid.drop-cross-season { border-color: var(--tvid-caution); background: var(--tvid-caution-tint); box-shadow: inset 0 0 0 3px var(--tvid-caution), 0 0 8px var(--tvid-caution); }
+#tvidPage .tvid-slot.drop-valid.drop-all-seasons.drop-all-seasons { border-color: var(--tvid-bulk); background: var(--tvid-bulk-tint); box-shadow: inset 0 0 0 3px var(--tvid-bulk-strong), 0 0 10px var(--tvid-bulk); }
+#tvidPage .tvid-slot.drop-invalid { border-color: var(--tvid-danger); background: var(--tvid-danger-tint); }
+#tvidPage .tvid-slot:is(.edge-left, .edge-right)::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; z-index: 6; background: var(--tvid-success); }
+#tvidPage .tvid-slot.edge-left::before { left: 0; }
+#tvidPage .tvid-slot.edge-right::before { right: 0; }
+
+/* Image tile */
+#tvidPage .tvid-card { position: relative; flex: none; width: var(--tvid-tile-w); height: var(--tvid-tile-h); overflow: hidden; background: #111; cursor: grab; }
+#tvidPage .tvid-slot > .tvid-card { width: 100%; height: 100%; }
+#tvidPage .tvid-card img { width: 100%; height: 100%; object-fit: contain; }
+#tvidPage .tvid-card.banner img { position: absolute; width: var(--tvid-tile-h); height: var(--tvid-tile-w); max-width: none; max-height: none; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+#tvidPage .tvid-card.image-error::after { content: "Image failed"; position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; color: #fff; background: #8b0000; }
+#tvidPage .tvid-card.tvid-drag-all { outline: 4px solid var(--tvid-bulk); outline-offset: -4px; box-shadow: 0 0 12px var(--tvid-bulk); }
+#tvidPage .tvid-card.tvid-drag-all::before { content: "ALL"; position: absolute; left: 5px; top: 5px; z-index: 9; padding: .25em .42em; border-radius: 3px; background: var(--tvid-bulk-strong); color: #fff; font-size: .72em; font-weight: 800; letter-spacing: .05em; }
+#tvidPage .tvid-applying::before { content: ""; position: absolute; inset: 0; z-index: 8; background: #0008; }
+#tvidPage .tvid-applying::after { content: ""; position: absolute; left: 50%; top: 50%; z-index: 9; width: 34px; height: 34px; margin: -21px 0 0 -21px; border: 4px solid #fff5; border-top-color: var(--tvid-success); border-radius: 50%; animation: tvid-spin .75s linear infinite; }
+@keyframes tvid-spin { to { transform: rotate(360deg); } }
+/* Multi-image drag preview: the dragged tile on top of three cascaded ghosts. It is built off-screen and only ever captured by setDragImage. */
+#tvidPage .tvid-drag-stack { position: fixed; left: -10000px; top: 0; pointer-events: none; }
+#tvidPage .tvid-drag-stack > * { position: absolute; box-sizing: border-box; }
+#tvidPage .tvid-drag-ghost { border: 2px dashed var(--tvid-bulk); background: linear-gradient(var(--tvid-bulk-tint), var(--tvid-bulk-tint)), #1c1c1c; }
+
+/* Tile overlays and actions: the label sits at the top, the actions at the bottom right, so toggling labels never moves a button */
+#tvidPage .tvid-meta { position: absolute; inset: 0 0 auto; z-index: 3; padding: .26em; color: #fff; font-size: .72em; font-weight: 700; text-align: center; pointer-events: none; }
+#tvidPage .tvid-meta-text { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+#tvidPage .provider-tvdb:is(.tvid-meta-text, .tvid-provider-position) { color: var(--tvid-tvdb); }
+#tvidPage .provider-tmdb:is(.tvid-meta-text, .tvid-provider-position) { color: var(--tvid-tmdb); }
+#tvidPage .tvid-provider-position { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); font-size: 7em; line-height: 1; font-weight: 900; letter-spacing: -.08em; opacity: .58; text-shadow: 0 0 5px #000, 0 2px 2px #000; pointer-events: none; }
+#tvidPage.tvid-hide-labels:not(.tvid-ctrl-down) :is(.tvid-meta-text, .tvid-provider-position) { display: none; }
+#tvidPage .tvid-icon { position: absolute; right: 3px; bottom: 3px; z-index: 5; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 3px; color: #fff; font-size: 16px; font-weight: 800; line-height: 22px; text-align: center; cursor: pointer; }
+#tvidPage .tvid-now { background: var(--tvid-success-strong); }
+#tvidPage .tvid-now:is(:hover, :focus) { background: #116c21; }
+#tvidPage .tvid-remove-current, #tvidPage .tvid-clear { background: var(--tvid-danger-strong); }
+#tvidPage .tvid-clear { right: 29px; }
+#tvidPage :is(.tvid-remove-current, .tvid-clear):is(:hover, :focus) { background: #800018; }
+/* Purple while Ctrl is held marks an action that will affect more than this one image */
+#tvidPage.tvid-ctrl-down .tvid-bulk { background: var(--tvid-bulk-strong); box-shadow: 0 0 8px var(--tvid-bulk); }
+#tvidPage.tvid-ctrl-down .tvid-bulk:is(:hover, :focus) { background: #8d4ddd; }
+
+/* Provider placeholders */
+#tvidPage .tvid-provider-ghost { position: relative; flex: none; box-sizing: border-box; width: var(--tvid-tile-w); height: var(--tvid-tile-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45em; padding: .7em; overflow: hidden; text-align: center; border: 2px dashed var(--tvid-line); background: var(--tvid-well); }
+#tvidPage .tvid-provider-ghost span { font-size: .78em; line-height: 1.25; }
+#tvidPage .tvid-provider-ghost.warning { border-color: var(--tvid-caution); background: var(--tvid-caution-tint); }
+#tvidPage .tvid-provider-ghost.pending { border-color: var(--tvid-success); background: var(--tvid-success-tint); animation: tvid-pulse 1s ease-in-out infinite alternate; }
+#tvidPage .tvid-provider-ghost.pending::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, #fff2 45%, transparent 65%); transform: translateX(-100%); animation: tvid-sweep 1s linear infinite; }
+#tvidPage .tvid-provider-retry { border: 0; border-radius: 3px; padding: .3em .65em; background: var(--tvid-caution-strong); color: #fff; cursor: pointer; }
+@keyframes tvid-pulse { from { border-color: #397d3d; } to { border-color: #70e082; } }
+@keyframes tvid-sweep { to { transform: translateX(100%); } }
+
+/* Toasts are appended to document.body, outside the page scope */
+.tvid-toast { position: fixed; right: 2em; bottom: 2em; z-index: 1000; padding: 1em; border-radius: .3em; background: #333; color: #fff; box-shadow: 0 4px 14px #0007; }
+
+@media (max-width: 1200px) {
+    #tvidPage .tvid-fields:not(.tvid-notification-fields) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+    #tvidPage .tvid-fields.tvid-fields { grid-template-columns: 1fr; }
+    #tvidPage .tvid-pane { flex-basis: 520px; }
+}
+@media (max-width: 650px) {
+    #tvidPage .tvid-show-preview { flex-direction: column; }
+    #tvidPage .tvid-show-preview-image.banner { width: 300px; }
+}
+</style>
+
+<div is="emby-scroller" data-horizontal="false" data-bindheader="true" data-forcescrollbar="true" class="viewScroller scrollFrameY flex flex-grow">
+<div class="scrollSlider flex-grow padded-left padded-left-page padded-right padded-top-page padded-bottom-page tvid-content">
+
+    <div class="tvid-tabs" role="tablist">
+        <button is="emby-button" type="button" role="tab" class="raised button-submit" aria-selected="true" data-panel="tvidArtworkPanel"><span>Artwork</span></button>
+        <button is="emby-button" type="button" role="tab" class="raised" aria-selected="false" data-panel="tvidNotificationsPanel"><span>Notifications</span></button>
+    </div>
+
+    <div id="tvidArtworkPanel" class="tvid-panel" role="tabpanel">
+        <div class="tvid-controls">
+            <div class="tvid-fields">
+                <div class="selectContainer">
+                    <select is="emby-select" id="tvidLevel" label="Manage" data-menu="custom">
+                        <option value="season">Seasons</option>
+                        <option value="series">Show</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="tvidFilter" label="Filter" data-menu="custom">
+                        <option value="all">All</option>
+                        <option value="ignored">Ignored (0)</option>
+                        <option value="show-missingposter">Missing Show Poster (0)</option>
+                        <option value="season-missingposter">Missing Season Poster (0)</option>
+                        <option value="season-missingposterspecial">Missing Season Poster (S) (0)</option>
+                        <option value="show-availableposter">Missing Show Poster Available (cache building)</option>
+                        <option value="season-availableposter">Missing Season Poster Available (cache building)</option>
+                        <option value="season-availableposterspecial">Missing Season Poster Available (S) (cache building)</option>
+                        <option value="show-missingbanner">Missing Show Banner (0)</option>
+                        <option value="season-missingbanner">Missing Season Banner (0)</option>
+                        <option value="season-missingbannerspecial">Missing Season Banner (S) (0)</option>
+                        <option value="show-availablebanner">Missing Show Banner Available (cache building)</option>
+                        <option value="season-availablebanner">Missing Season Banner Available (cache building)</option>
+                        <option value="season-availablebannerspecial">Missing Season Banner Available (S) (cache building)</option>
+                        <option value="show-missingthumb">Missing Show Thumb (0)</option>
+                        <option value="show-availablethumb">Missing Show Thumb Available (cache building)</option>
+                        <option value="show-missingbackdrop">Missing Show Backdrop (0)</option>
+                        <option value="show-availablebackdrop">Missing Show Backdrop Available (cache building)</option>
+                    </select>
+                </div>
+                <div class="tvid-combobox">
+                    <input is="emby-input" id="tvidSearch" label="Find a show" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="tvidShows">
+                    <button type="button" id="tvidSearchHandle" class="tvid-search-handle" title="Choose a show" aria-label="Choose a show" aria-controls="tvidShows" aria-expanded="false"></button>
+                    <div id="tvidShows" class="tvid-search-results dialog dialog-blur" role="listbox" hidden></div>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="tvidLayout" label="Display" multiple data-virtualscroll="false" allselected-labeltext="All"></select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="tvidOptions" label="Options" multiple data-virtualscroll="false" data-empty-is-all="false">
+                        <option value="languages">All languages</option>
+                        <option value="labels">Image labels</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div id="tvidStatus" class="tvid-status" role="status" aria-live="polite"></div>
+        <div id="tvidWork"></div>
+    </div>
+
+    <div id="tvidNotificationsPanel" class="tvid-panel" role="tabpanel" hidden>
+        <div class="tvid-controls">
+            <p class="tvid-description">Notify active administrator sessions when empty images become available. <span id="tvidNotificationSchedule"></span></p>
+            <div class="tvid-fields tvid-notification-fields">
+                <div class="selectContainer">
+                    <select is="emby-select" label="Show images" multiple data-virtualscroll="false" data-empty-is-all="false" data-setting="NotifySeriesWhenAvailable">
+                        <option value="Posters">Posters</option>
+                        <option value="Thumbs">Thumbs</option>
+                        <option value="Banners">Banners</option>
+                        <option value="Backdrops">Backdrops</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" label="Season images" multiple data-virtualscroll="false" data-empty-is-all="false" data-setting="NotifyWhenAvailable">
+                        <option value="Posters">Posters</option>
+                        <option value="Banners">Banners</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+</div>

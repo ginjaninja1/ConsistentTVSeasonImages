@@ -27,24 +27,24 @@ define(['connectionManager'], function(connectionManager) {
                 loadGeneration: 0
             };
         page.addEventListener('viewhide', function() {
-            page.classList.remove('ctsi-ctrl-down');
+            page.classList.remove('tvid-ctrl-down');
         });
         page.addEventListener('error', function(e) {
             var image = e.target;
-            if (image && image.matches && image.matches('.ctsi-show-preview img')) image.closest('.ctsi-show-preview-image').classList.add('missing');
+            if (image && image.matches && image.matches('.tvid-show-preview img')) image.closest('.tvid-show-preview-image').classList.add('missing');
         }, true);
         document.addEventListener('keydown', function(e) {
-            if ((e.key === 'Control' || e.ctrlKey) && page.offsetParent !== null) page.classList.add('ctsi-ctrl-down');
+            if ((e.key === 'Control' || e.ctrlKey) && page.offsetParent !== null) page.classList.add('tvid-ctrl-down');
         });
         document.addEventListener('keyup', function(e) {
-            if (e.key === 'Control' || !e.ctrlKey) page.classList.remove('ctsi-ctrl-down');
+            if (e.key === 'Control' || !e.ctrlKey) page.classList.remove('tvid-ctrl-down');
         });
         window.addEventListener('blur', function() {
-            page.classList.remove('ctsi-ctrl-down');
+            page.classList.remove('tvid-ctrl-down');
         });
 
         function url(path, args) {
-            return api.getUrl('ProviderImageHelper/' + path, args || {});
+            return api.getUrl('TVImageDoctor/' + path, args || {});
         }
 
         function request(path, args) {
@@ -69,8 +69,8 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function setLoading(active, message) {
-            page.classList.toggle('ctsi-loading', active);
-            page.querySelector('#ctsiStatus').textContent = message || '';
+            page.classList.toggle('tvid-loading', active);
+            page.querySelector('#tvidStatus').textContent = message || '';
         }
 
         function esc(s) {
@@ -87,7 +87,7 @@ define(['connectionManager'], function(connectionManager) {
 
         function toast(s) {
             var e = document.createElement('div');
-            e.className = 'ctsi-toast';
+            e.className = 'tvid-toast';
             e.textContent = s;
             document.body.appendChild(e);
             setTimeout(function() {
@@ -160,11 +160,11 @@ define(['connectionManager'], function(connectionManager) {
         };
 
         function currentLevel() {
-            return page.querySelector('#ctsiLevel').value;
+            return page.querySelector('#tvidLevel').value;
         }
 
         function layoutSelect() {
-            return page.querySelector('#ctsiLayout');
+            return page.querySelector('#tvidLayout');
         }
 
         function selectedLayouts() {
@@ -194,15 +194,15 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function includeAllLanguages() {
-            return page.querySelector('#ctsiOptions').getValues().indexOf('languages') >= 0;
+            return page.querySelector('#tvidOptions').getValues().indexOf('languages') >= 0;
         }
 
         function currentShowQueryKey(ignoreSearch) {
-            return page.querySelector('#ctsiLevel').value + '|' + page.querySelector('#ctsiFilter').value + '|' + layoutValue() + '|' + (ignoreSearch ? '' : page.querySelector('#ctsiSearch').value);
+            return page.querySelector('#tvidLevel').value + '|' + page.querySelector('#tvidFilter').value + '|' + layoutValue() + '|' + (ignoreSearch ? '' : page.querySelector('#tvidSearch').value);
         }
 
         function refreshFilterCounts() {
-            var level = page.querySelector('#ctsiLevel').value,
+            var level = page.querySelector('#tvidLevel').value,
                 filters = level === 'series' ? ['ignored', 'show-missingposter', 'show-missingbanner', 'show-missingthumb', 'show-missingbackdrop'] : ['ignored', 'season-missingposter', 'season-missingposterspecial', 'season-missingbanner', 'season-missingbannerspecial'];
             return Promise.all(filters.map(function(name) {
                 return request('Discover', {
@@ -212,8 +212,8 @@ define(['connectionManager'], function(connectionManager) {
                     StartIndex: 0,
                     Limit: 1
                 }).then(function(x) {
-                    if (level !== page.querySelector('#ctsiLevel').value) return;
-                    var option = page.querySelector('#ctsiFilter option[value="' + name + '"]');
+                    if (level !== page.querySelector('#tvidLevel').value) return;
+                    var option = page.querySelector('#tvidFilter option[value="' + name + '"]');
                     if (option) {
                         var labels = {
                             ignored: 'Ignored',
@@ -233,16 +233,16 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function showSearchResults(preserveScroll) {
-            var results = page.querySelector('#ctsiShows'),
+            var results = page.querySelector('#tvidShows'),
                 scrollTop = preserveScroll ? results.scrollTop : 0,
                 open = state.searchSuggesting && (state.shows.length > 0 || state.showLoading),
                 footer = state.showLoading ? 'Loading shows…' : state.shows.length < state.showTotal ? 'Scroll for more · ' + state.shows.length + ' of ' + state.showTotal : 'Showing ' + state.shows.length + ' of ' + state.showTotal;
             results.innerHTML = state.shows.map(function(s) {
-                return '<button type="button" role="option" class="ctsi-search-result" data-id="' + esc(s.Id) + '" data-name="' + esc(s.Name) + '">' + esc(s.Name) + '</button>';
-            }).join('') + (open ? '<div class="ctsi-search-progress">' + esc(footer) + '</div>' : '');
+                return '<button type="button" role="option" class="tvid-search-result" data-id="' + esc(s.Id) + '" data-name="' + esc(s.Name) + '">' + esc(s.Name) + '</button>';
+            }).join('') + (open ? '<div class="tvid-search-progress">' + esc(footer) + '</div>' : '');
             results.hidden = !open;
             if (preserveScroll) results.scrollTop = scrollTop;
-            var handle = page.querySelector('#ctsiSearchHandle');
+            var handle = page.querySelector('#tvidSearchHandle');
             if (handle) handle.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
 
@@ -257,12 +257,12 @@ define(['connectionManager'], function(connectionManager) {
             }
             var generation = state.discoverGeneration,
                 start = state.shows.length,
-                searchValue = ignoreSearch ? '' : page.querySelector('#ctsiSearch').value;
+                searchValue = ignoreSearch ? '' : page.querySelector('#tvidSearch').value;
             state.showLoading = true;
             showSearchResults(!reset);
             return request('Discover', {
-                Level: page.querySelector('#ctsiLevel').value,
-                Filter: page.querySelector('#ctsiFilter').value,
+                Level: page.querySelector('#tvidLevel').value,
+                Filter: page.querySelector('#tvidFilter').value,
                 AvailableType: layoutValue(),
                 IncludeAllLanguages: includeAllLanguages(),
                 Search: searchValue,
@@ -307,7 +307,7 @@ define(['connectionManager'], function(connectionManager) {
                     tag: candidate.ImageTag,
                     quality: 90
                 });
-                return imageUrl + (imageUrl.indexOf('?') >= 0 ? '&' : '?') + 'ctsi=' + state.refreshToken;
+                return imageUrl + (imageUrl.indexOf('?') >= 0 ? '&' : '?') + 'tvid=' + state.refreshToken;
             }
             return secure(candidate.ThumbnailUrl || candidate.Url);
         }
@@ -344,21 +344,21 @@ define(['connectionManager'], function(connectionManager) {
         function labelMarkup(candidate, index) {
             var label = imageLabel(candidate, index),
                 unsized = candidate.Current && !hasSize(candidate);
-            return '<div class="ctsi-meta"><span class="ctsi-meta-text' + (candidate.Current ? '' : ' provider-' + providerKey(candidate.Provider)) + '"' + (unsized ? ' data-size-label="' + esc(label) + '"' : '') + '>' + esc(label) + '</span></div>';
+            return '<div class="tvid-meta"><span class="tvid-meta-text' + (candidate.Current ? '' : ' provider-' + providerKey(candidate.Provider)) + '"' + (unsized ? ' data-size-label="' + esc(label) + '"' : '') + '>' + esc(label) + '</span></div>';
         }
 
         function applyButton() {
-            return '<button type="button" class="ctsi-icon ctsi-now" title="Apply this image now" aria-label="Apply this image">✓</button>';
+            return '<button type="button" class="tvid-icon tvid-now" title="Apply this image now" aria-label="Apply this image">✓</button>';
         }
 
         // bulk: Ctrl turns this action into one that affects more than this image, and the button says so.
         function removeButton(title, attrs, bulk) {
-            return '<button type="button" class="ctsi-icon ctsi-remove-current' + (bulk ? ' ctsi-bulk' : '') + '"' + (attrs || '') + ' title="' + esc(title) + '" aria-label="Remove this image">×</button>';
+            return '<button type="button" class="tvid-icon tvid-remove-current' + (bulk ? ' tvid-bulk' : '') + '"' + (attrs || '') + ' title="' + esc(title) + '" aria-label="Remove this image">×</button>';
         }
 
         function watchImageSize(card) {
             var img = card.querySelector('img'),
-                label = card.querySelector('.ctsi-meta-text[data-size-label]');
+                label = card.querySelector('.tvid-meta-text[data-size-label]');
             if (!label) return;
             var show = function() {
                 if (img.naturalWidth) label.textContent = label.dataset.sizeLabel + ' · ' + img.naturalWidth + '×' + img.naturalHeight;
@@ -372,8 +372,8 @@ define(['connectionManager'], function(connectionManager) {
                 src = candidateImage(candidate),
                 position = candidatePosition(candidate, k) || '?',
                 actions = current ? removeButton('Remove this image from Emby; hold Ctrl to remove this type from all seasons', '', true) : applyButton(),
-                clear = context === 'compare' ? '<button type="button" class="ctsi-icon ctsi-clear ctsi-bulk" title="Clear this candidate; hold Ctrl to clear this type and column for all seasons" aria-label="Clear this candidate">×</button>' : '';
-            return '<div class="ctsi-card ' + candidate.Type.toLowerCase() + (current ? ' current' : '') + '" draggable="true" data-origin="' + context + '" data-key="' + k + '" data-col="' + col + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-fallback="' + esc(current ? '' : secure(candidate.Url)) + '">' + (current ? '' : '<span class="ctsi-provider-position provider-' + providerKey(candidate.Provider) + '">' + position + '</span>') + labelMarkup(candidate) + actions + clear + '</div>';
+                clear = context === 'compare' ? '<button type="button" class="tvid-icon tvid-clear tvid-bulk" title="Clear this candidate; hold Ctrl to clear this type and column for all seasons" aria-label="Clear this candidate">×</button>' : '';
+            return '<div class="tvid-card ' + candidate.Type.toLowerCase() + (current ? ' current' : '') + '" draggable="true" data-origin="' + context + '" data-key="' + k + '" data-col="' + col + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-fallback="' + esc(current ? '' : secure(candidate.Url)) + '">' + (current ? '' : '<span class="tvid-provider-position provider-' + providerKey(candidate.Provider) + '">' + position + '</span>') + labelMarkup(candidate) + actions + clear + '</div>';
         }
 
         function diagnosticGhosts(season, type) {
@@ -388,7 +388,7 @@ define(['connectionManager'], function(connectionManager) {
                     retry = d.RetryAfterSeconds ? ' Retry in about ' + d.RetryAfterSeconds + 's.' : '',
                     provider = sourceLabel(d.Provider),
                     heading = pending ? 'Fetching ' + (provider.indexOf('MovieDb') >= 0 ? 'TMDB' : provider.indexOf('TVDB') >= 0 ? 'TVDB' : provider) : provider;
-                return '<div class="ctsi-provider-ghost ' + type.toLowerCase() + ' ' + (pending ? 'pending' : failure ? 'warning' : 'empty') + '"><strong>' + esc(heading) + '</strong><span>' + esc(message + retry) + '</span>' + (failure ? '<button type="button" class="ctsi-provider-retry">Retry</button>' : '') + '</div>';
+                return '<div class="tvid-provider-ghost ' + type.toLowerCase() + ' ' + (pending ? 'pending' : failure ? 'warning' : 'empty') + '"><strong>' + esc(heading) + '</strong><span>' + esc(message + retry) + '</span>' + (failure ? '<button type="button" class="tvid-provider-retry">Retry</button>' : '') + '</div>';
             }).join('');
         }
 
@@ -426,32 +426,32 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function slot(content, classes, attrs) {
-            return '<div class="ctsi-slot-wrap ' + (classes || '') + '"><div class="ctsi-slot" ' + (attrs || '') + '>' + content + '</div></div>';
+            return '<div class="tvid-slot-wrap ' + (classes || '') + '"><div class="tvid-slot" ' + (attrs || '') + '>' + content + '</div></div>';
         }
 
         function lane(season, type, images) {
             var k = key(season.Id, type),
                 current = currentCandidate(season, type),
-                html = '<div class="ctsi-slot-wrap ctsi-current"><div class="ctsi-slot" data-key="' + k + '" data-col="-1" data-type="' + type + '">' + (current ? candidateCard(current, 'current', k, -1) : '<span>None</span>') + '</div><button type="button" class="ctsi-next-missing" data-type="' + type + '">Next missing</button></div>';
+                html = '<div class="tvid-slot-wrap tvid-current"><div class="tvid-slot" data-key="' + k + '" data-col="-1" data-type="' + type + '">' + (current ? candidateCard(current, 'current', k, -1) : '<span>None</span>') + '</div><button type="button" class="tvid-next-missing" data-type="' + type + '">Next missing</button></div>';
             for (var col = 0; col < state.columnCount; col++) {
                 var candidate = state.cells[cellKey(k, col)];
-                html += slot(candidate ? candidateCard(candidate, 'compare', k, col) : '<span>Drop candidate</span>', 'ctsi-compare ' + (state.selectedColumn === col ? 'ctsi-column-selected' : ''), 'data-key="' + k + '" data-col="' + col + '" data-type="' + type + '"');
+                html += slot(candidate ? candidateCard(candidate, 'compare', k, col) : '<span>Drop candidate</span>', 'tvid-compare ' + (state.selectedColumn === col ? 'tvid-column-selected' : ''), 'data-key="' + k + '" data-col="' + col + '" data-type="' + type + '"');
             }
-            html += slot('<span class="ctsi-plus-circle">＋</span>', 'ctsi-new', 'data-key="' + k + '" data-col="' + state.columnCount + '" data-type="' + type + '" title="Add comparison column"');
-            return '<div class="ctsi-lane ' + type.toLowerCase() + '"><div class="ctsi-workspace">' + html + '</div><div class="ctsi-pool" data-key="' + esc(k) + '" title="Shift+mouse-wheel also scrolls horizontally&#10;Ctrl-drag applies this image position for all seasons"><div class="ctsi-strip ' + type.toLowerCase() + '">' + images.map(function(i) {
+            html += slot('<span class="tvid-plus-circle">＋</span>', 'tvid-new', 'data-key="' + k + '" data-col="' + state.columnCount + '" data-type="' + type + '" title="Add comparison column"');
+            return '<div class="tvid-lane ' + type.toLowerCase() + '"><div class="tvid-workspace">' + html + '</div><div class="tvid-pool" data-key="' + esc(k) + '" title="Shift+mouse-wheel also scrolls horizontally&#10;Ctrl-drag applies this image position for all seasons"><div class="tvid-strip ' + type.toLowerCase() + '">' + images.map(function(i) {
                 return candidateCard(i, 'pool', k, -2);
             }).join('') + diagnosticGhosts(season, type) + '</div></div></div>';
         }
 
         function compareHeader(showApply) {
             var columns = '';
-            for (var i = 0; i < state.columnCount; i++) columns += '<div class="ctsi-header-column ' + (state.selectedColumn === i ? 'selected' : '') + '"><button class="ctsi-header-select" data-col="' + i + '" title="Select this comparison column" aria-label="Select comparison column ' + (i + 1) + '">' + (state.selectedColumn === i ? '✓' : '') + '</button>' + (showApply && state.selectedColumn === i ? '<button is="emby-button" class="raised ctsi-apply-all" title="All populated cells in this column will be applied to Emby">Apply All</button>' : '') + (state.columnCount > 1 ? '<button class="ctsi-header-remove" data-col="' + i + '" title="Remove this comparison column">×</button>' : '') + '</div>';
-            return '<div class="ctsi-compare-heading"><div class="ctsi-heading-row"><div class="ctsi-heading-current"></div>' + columns + '<div class="ctsi-heading-add"></div></div></div>';
+            for (var i = 0; i < state.columnCount; i++) columns += '<div class="tvid-header-column ' + (state.selectedColumn === i ? 'selected' : '') + '"><button class="tvid-header-select" data-col="' + i + '" title="Select this comparison column" aria-label="Select comparison column ' + (i + 1) + '">' + (state.selectedColumn === i ? '✓' : '') + '</button>' + (showApply && state.selectedColumn === i ? '<button is="emby-button" class="raised tvid-apply-all" title="All populated cells in this column will be applied to Emby">Apply All</button>' : '') + (state.columnCount > 1 ? '<button class="tvid-header-remove" data-col="' + i + '" title="Remove this comparison column">×</button>' : '') + '</div>';
+            return '<div class="tvid-compare-heading"><div class="tvid-heading-row"><div class="tvid-heading-current"></div>' + columns + '<div class="tvid-heading-add"></div></div></div>';
         }
 
         function seasonMarkup(s, index, paneIndex, layout, globalIndex) {
-            var paneControls = index === 0 && paneIndex === 0 ? '<div class="ctsi-pane-controls" title="Split seasons into more panes"><span class="ctsi-pane-count">' + state.paneCount + ' pane' + (state.paneCount === 1 ? '' : 's') + '</span><button class="ctsi-pane-less" type="button" title="Use fewer panes" ' + (state.paneCount === 1 ? 'disabled' : '') + '>−</button><button class="ctsi-pane-more" type="button" title="Use more panes" ' + (state.paneCount >= state.data.Seasons.length ? 'disabled' : '') + '>＋</button></div>' : '';
-            return '<section class="ctsi-season" data-season-index="' + globalIndex + '" data-local-index="' + index + '" data-pane-index="' + paneIndex + '"><div class="ctsi-season-title-row"><h3>' + esc(s.Name) + '</h3>' + (index === 0 ? compareHeader(paneIndex === 0) : '') + paneControls + '</div>' + (layout.indexOf('poster') >= 0 ? lane(s, 'Poster', s.Posters) : '') + (layout.indexOf('banner') >= 0 ? lane(s, 'Banner', s.Banners) : '') + '</section>';
+            var paneControls = index === 0 && paneIndex === 0 ? '<div class="tvid-pane-controls" title="Split seasons into more panes"><span class="tvid-pane-count">' + state.paneCount + ' pane' + (state.paneCount === 1 ? '' : 's') + '</span><button class="tvid-pane-less" type="button" title="Use fewer panes" ' + (state.paneCount === 1 ? 'disabled' : '') + '>−</button><button class="tvid-pane-more" type="button" title="Use more panes" ' + (state.paneCount >= state.data.Seasons.length ? 'disabled' : '') + '>＋</button></div>' : '';
+            return '<section class="tvid-season" data-season-index="' + globalIndex + '" data-local-index="' + index + '" data-pane-index="' + paneIndex + '"><div class="tvid-season-title-row"><h3>' + esc(s.Name) + '</h3>' + (index === 0 ? compareHeader(paneIndex === 0) : '') + paneControls + '</div>' + (layout.indexOf('poster') >= 0 ? lane(s, 'Poster', s.Posters) : '') + (layout.indexOf('banner') >= 0 ? lane(s, 'Banner', s.Banners) : '') + '</section>';
         }
 
         function showImage(type) {
@@ -459,23 +459,23 @@ define(['connectionManager'], function(connectionManager) {
                 type: type,
                 quality: 90
             });
-            return imageUrl + (imageUrl.indexOf('?') >= 0 ? '&' : '?') + 'ctsi=' + state.refreshToken;
+            return imageUrl + (imageUrl.indexOf('?') >= 0 ? '&' : '?') + 'tvid=' + state.refreshToken;
         }
 
         function showPreview() {
-            return '<span class="ctsi-show-preview" aria-hidden="true"><span class="ctsi-show-preview-image poster"><img draggable="false" alt="" src="' + esc(showImage('Primary')) + '"><span>Poster unavailable</span></span><span class="ctsi-show-preview-image banner"><img draggable="false" alt="" src="' + esc(showImage('Banner')) + '"><span>Banner unavailable</span></span></span>';
+            return '<span class="tvid-show-preview" aria-hidden="true"><span class="tvid-show-preview-image poster"><img draggable="false" alt="" src="' + esc(showImage('Primary')) + '"><span>Poster unavailable</span></span><span class="tvid-show-preview-image banner"><img draggable="false" alt="" src="' + esc(showImage('Banner')) + '"><span>Banner unavailable</span></span></span>';
         }
 
         function poolScrollPositions(root) {
             var positions = {};
-            root.querySelectorAll('.ctsi-pool[data-key]').forEach(function(pool) {
+            root.querySelectorAll('.tvid-pool[data-key]').forEach(function(pool) {
                 positions[pool.dataset.key] = pool.scrollLeft;
             });
             return positions;
         }
 
         function restorePoolScrollPositions(root, positions) {
-            root.querySelectorAll('.ctsi-pool[data-key]').forEach(function(pool) {
+            root.querySelectorAll('.tvid-pool[data-key]').forEach(function(pool) {
                 if (Object.prototype.hasOwnProperty.call(positions, pool.dataset.key)) pool.scrollLeft = positions[pool.dataset.key];
             });
         }
@@ -489,7 +489,7 @@ define(['connectionManager'], function(connectionManager) {
                     };
                 if (type === 'Backdrop') params.index = candidate.Index || 0;
                 var imageUrl = api.getImageUrl(candidate.ImageItemId, params);
-                return imageUrl + (imageUrl.indexOf('?') >= 0 ? '&' : '?') + 'ctsi=' + state.refreshToken;
+                return imageUrl + (imageUrl.indexOf('?') >= 0 ? '&' : '?') + 'tvid=' + state.refreshToken;
             }
             return secure(candidate.ThumbnailUrl || candidate.Url);
         }
@@ -499,7 +499,7 @@ define(['connectionManager'], function(connectionManager) {
                 current = !!candidate.Current,
                 backdrop = type === 'Backdrop',
                 actions = current ? removeButton(backdrop ? 'Remove this backdrop; hold Ctrl to remove all backdrops from the show' : 'Remove local ' + type, ' data-series-remove="true" data-type="' + type + '" data-index="' + (index || 0) + '"', backdrop) : applyButton();
-            return '<div class="ctsi-card ' + type.toLowerCase() + (current ? ' current' : '') + ' ctsi-series-source" draggable="true" data-series-type="' + type + '" data-current="' + current + '" data-index="' + (index || 0) + '" data-provider="' + esc(candidate.Provider || '') + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(seriesImageUrl(candidate)) + '">' + labelMarkup(candidate, index) + actions + '</div>';
+            return '<div class="tvid-card ' + type.toLowerCase() + (current ? ' current' : '') + ' tvid-series-source" draggable="true" data-series-type="' + type + '" data-current="' + current + '" data-index="' + (index || 0) + '" data-provider="' + esc(candidate.Provider || '') + '" data-url="' + esc(candidate.Url || '') + '" data-image-tag="' + esc(candidate.ImageTag || '') + '"><img draggable="false" loading="lazy" referrerpolicy="no-referrer" src="' + esc(seriesImageUrl(candidate)) + '">' + labelMarkup(candidate, index) + actions + '</div>';
         }
 
         function seriesRow(type, images) {
@@ -514,7 +514,7 @@ define(['connectionManager'], function(connectionManager) {
                 }).join('') : '<span>No provider images</span>';
 
             function lane(currentContent, index, extraClass) {
-                return '<div class="ctsi-lane ' + type.toLowerCase() + (extraClass ? ' ' + extraClass : '') + '"><div class="ctsi-workspace"><div class="ctsi-slot-wrap ctsi-current"><div class="ctsi-slot ctsi-series-target" data-type="' + type + '" data-series-type="' + type + '"' + (index === undefined ? '' : ' data-index="' + index + '"') + '>' + currentContent + '</div></div></div><div class="ctsi-pool" data-key="series|' + type + '"><div class="ctsi-strip ' + type.toLowerCase() + '">' + providerContent + '</div></div></div>';
+                return '<div class="tvid-lane ' + type.toLowerCase() + (extraClass ? ' ' + extraClass : '') + '"><div class="tvid-workspace"><div class="tvid-slot-wrap tvid-current"><div class="tvid-slot tvid-series-target" data-type="' + type + '" data-series-type="' + type + '"' + (index === undefined ? '' : ' data-index="' + index + '"') + '>' + currentContent + '</div></div></div><div class="tvid-pool" data-key="series|' + type + '"><div class="tvid-strip ' + type.toLowerCase() + '">' + providerContent + '</div></div></div>';
             }
             var rows = '';
             if (type === 'Backdrop') {
@@ -527,17 +527,17 @@ define(['connectionManager'], function(connectionManager) {
                 while (local.some(function(backdrop, n) {
                         return (backdrop.Index === undefined ? n : backdrop.Index) === nextIndex;
                     })) nextIndex++;
-                rows += lane('<span>＋ Add backdrop</span>', nextIndex, 'ctsi-backdrop-add');
+                rows += lane('<span>＋ Add backdrop</span>', nextIndex, 'tvid-backdrop-add');
             } else {
                 var currentContent = local.length ? seriesCard(local[0], 0) : '<span>None</span>';
                 rows = lane(currentContent, 0);
             }
-            return '<section class="ctsi-season ctsi-series-season"><div class="ctsi-season-title-row"><h3>Show ' + esc(type) + '</h3></div>' + rows + '</section>';
+            return '<section class="tvid-season tvid-series-season"><div class="tvid-season-title-row"><h3>Show ' + esc(type) + '</h3></div>' + rows + '</section>';
         }
 
         function renderSeriesArtwork() {
             var a = state.data.SeriesArtwork,
-                work = page.querySelector('#ctsiWork'),
+                work = page.querySelector('#tvidWork'),
                 serverId = typeof api.serverId === 'function' ? api.serverId() : api.serverId || '',
                 showHref = location.origin + '/web/index.html#!/item?id=' + encodeURIComponent(state.data.SeriesId) + '&serverId=' + encodeURIComponent(serverId),
                 layout = selectedLayouts(),
@@ -546,7 +546,7 @@ define(['connectionManager'], function(connectionManager) {
             if (layout.indexOf('thumb') >= 0) rows += seriesRow('Thumb', a.Thumbs || []);
             if (layout.indexOf('banner') >= 0) rows += seriesRow('Banner', a.Banners || []);
             if (layout.indexOf('backdrop') >= 0) rows += seriesRow('Backdrop', a.Backdrops || []);
-            work.innerHTML = '<div class="ctsi-show-heading"><h2><a href="' + showHref + '" target="_blank" rel="noopener">' + esc(state.data.Name) + '</a></h2><button is="emby-button" type="button" class="raised ctsi-ignore" title="Ignored shows are hidden from normal management lists">' + (state.data.Ignored ? 'Unignore' : 'Ignore') + '</button></div>' + rows;
+            work.innerHTML = '<div class="tvid-show-heading"><h2><a href="' + showHref + '" target="_blank" rel="noopener">' + esc(state.data.Name) + '</a></h2><button is="emby-button" type="button" class="raised tvid-ignore" title="Ignored shows are hidden from normal management lists">' + (state.data.Ignored ? 'Unignore' : 'Ignore') + '</button></div>' + rows;
             bindSeriesArtwork();
         }
 
@@ -569,7 +569,7 @@ define(['connectionManager'], function(connectionManager) {
         // Shared by drag/drop and the apply tick so both send identical requests.
         function applySeriesImage(c, dest, cell) {
             var targetIndex = cell.dataset.index;
-            cell.classList.add('ctsi-applying');
+            cell.classList.add('tvid-applying');
             return post('Apply', {
                 SeriesId: state.data.SeriesId,
                 ImageType: dest,
@@ -593,12 +593,12 @@ define(['connectionManager'], function(connectionManager) {
             }).catch(function(error) {
                 toast('Could not apply image: ' + (error.message || error));
             }).finally(function() {
-                if (cell.isConnected) cell.classList.remove('ctsi-applying');
+                if (cell.isConnected) cell.classList.remove('tvid-applying');
             });
         }
 
         function bindSeriesArtwork() {
-            page.querySelectorAll('.ctsi-series-source').forEach(function(card) {
+            page.querySelectorAll('.tvid-series-source').forEach(function(card) {
                 card.ondragstart = function(e) {
                     var type = card.dataset.seriesType,
                         payload = {
@@ -609,15 +609,15 @@ define(['connectionManager'], function(connectionManager) {
                     e.dataTransfer.effectAllowed = 'copy';
                     e.dataTransfer.setData('application/json', json);
                     e.dataTransfer.setData('text/plain', json);
-                    e.dataTransfer.setData('application/x-ctsi-' + type.toLowerCase(), '1');
-                    e.dataTransfer.setData('application/x-ctsi-series-' + type.toLowerCase(), '1');
+                    e.dataTransfer.setData('application/x-tvid-' + type.toLowerCase(), '1');
+                    e.dataTransfer.setData('application/x-tvid-series-' + type.toLowerCase(), '1');
                 };
             });
-            page.querySelectorAll('.ctsi-series-target').forEach(function(cell) {
+            page.querySelectorAll('.tvid-series-target').forEach(function(cell) {
                 cell.ondragover = function(e) {
                     var types = e.dataTransfer.types,
                         dest = seriesTargetType(cell),
-                        ok = Array.prototype.indexOf.call(types, 'application/x-ctsi-' + dest.toLowerCase()) >= 0 || dest === 'Thumb' && Array.prototype.indexOf.call(types, 'application/x-ctsi-backdrop') >= 0;
+                        ok = Array.prototype.indexOf.call(types, 'application/x-tvid-' + dest.toLowerCase()) >= 0 || dest === 'Thumb' && Array.prototype.indexOf.call(types, 'application/x-tvid-backdrop') >= 0;
                     if (ok) {
                         e.preventDefault();
                         cell.classList.add('drop-valid');
@@ -647,23 +647,23 @@ define(['connectionManager'], function(connectionManager) {
                     applySeriesImage(c, dest, cell);
                 };
             });
-            page.querySelectorAll('.ctsi-series-source img').forEach(function(img) {
+            page.querySelectorAll('.tvid-series-source img').forEach(function(img) {
                 img.onerror = function() {
-                    var card = img.closest('.ctsi-series-source');
+                    var card = img.closest('.tvid-series-source');
                     if (card && card.dataset.current === 'true' && !card.querySelector('[data-series-remove="true"]')) {
-                        var slot = card.closest('.ctsi-slot');
+                        var slot = card.closest('.tvid-slot');
                         if (slot) slot.innerHTML = '<span>None</span>';
                         card.draggable = false;
-                        card.classList.remove('ctsi-series-source');
+                        card.classList.remove('tvid-series-source');
                     } else if (card) card.classList.add('image-error');
                 };
-                watchImageSize(img.closest('.ctsi-series-source'));
+                watchImageSize(img.closest('.tvid-series-source'));
             });
-            page.querySelectorAll('.ctsi-series-source .ctsi-now').forEach(function(button) {
+            page.querySelectorAll('.tvid-series-source .tvid-now').forEach(function(button) {
                 button.onclick = function(e) {
                     e.stopPropagation();
-                    var card = button.closest('.ctsi-series-source'),
-                        cell = card.closest('.ctsi-lane').querySelector('.ctsi-series-target');
+                    var card = button.closest('.tvid-series-source'),
+                        cell = card.closest('.tvid-lane').querySelector('.tvid-series-target');
                     applySeriesImage(seriesCandidate(card), seriesTargetType(cell), cell);
                 };
             });
@@ -721,7 +721,7 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function render() {
-            var work = page.querySelector('#ctsiWork'),
+            var work = page.querySelector('#tvidWork'),
                 poolScroll = poolScrollPositions(work),
                 layout = selectedLayouts();
             if (!state.data) {
@@ -740,17 +740,17 @@ define(['connectionManager'], function(connectionManager) {
             for (var p = 0; p < count; p++) {
                 var start = p * size,
                     seasons = state.data.Seasons.slice(start, Math.min((p + 1) * size, state.data.Seasons.length));
-                panes += '<div class="ctsi-pane">' + seasons.map(function(s, i) {
+                panes += '<div class="tvid-pane">' + seasons.map(function(s, i) {
                     return seasonMarkup(s, i, p, layout, start + i);
                 }).join('') + '</div>';
             }
-            work.innerHTML = '<div class="ctsi-show-heading"><h2><a href="' + showHref + '" target="_blank" rel="noopener">' + esc(state.data.Name) + '</a>' + showPreview() + '</h2><button is="emby-button" type="button" class="raised ctsi-ignore" title="Ignored shows you know will never get an image, they will be removed from the UI, will continue to raise notifications">' + (state.data.Ignored ? 'Unignore' : 'Ignore') + '</button></div><div class="ctsi-panes">' + panes + '</div>';
+            work.innerHTML = '<div class="tvid-show-heading"><h2><a href="' + showHref + '" target="_blank" rel="noopener">' + esc(state.data.Name) + '</a>' + showPreview() + '</h2><button is="emby-button" type="button" class="raised tvid-ignore" title="Ignored shows you know will never get an image, they will be removed from the UI, will continue to raise notifications">' + (state.data.Ignored ? 'Unignore' : 'Ignore') + '</button></div><div class="tvid-panes">' + panes + '</div>';
             restorePoolScrollPositions(work, poolScroll);
             bind();
         }
 
         function renderSeason(globalIndex) {
-            var target = page.querySelector('.ctsi-season[data-season-index="' + globalIndex + '"]');
+            var target = page.querySelector('.tvid-season[data-season-index="' + globalIndex + '"]');
             if (!target) {
                 render();
                 return;
@@ -891,10 +891,10 @@ define(['connectionManager'], function(connectionManager) {
                 });
                 else missing = true;
             });
-            if (cell.closest('.ctsi-current')) {
+            if (cell.closest('.tvid-current')) {
                 matches.forEach(function(match) {
-                    var current = page.querySelector('.ctsi-current .ctsi-slot[data-key="' + match.key + '"] .ctsi-card');
-                    if (current) current.classList.add('ctsi-applying');
+                    var current = page.querySelector('.tvid-current .tvid-slot[data-key="' + match.key + '"] .tvid-card');
+                    if (current) current.classList.add('tvid-applying');
                 });
                 var chain = Promise.resolve(),
                     done = 0;
@@ -918,7 +918,7 @@ define(['connectionManager'], function(connectionManager) {
                 return;
             }
             var col = Number(cell.dataset.col);
-            if (cell.closest('.ctsi-new')) {
+            if (cell.closest('.tvid-new')) {
                 col = state.columnCount;
                 state.columnCount++;
             } else {
@@ -957,7 +957,7 @@ define(['connectionManager'], function(connectionManager) {
                 batchDrop(cell, e, payload);
                 return;
             }
-            if (cell.closest('.ctsi-current')) {
+            if (cell.closest('.tvid-current')) {
                 if (candidate.Current && payload.sourceKey === k) return;
                 applyCandidate(k, candidate).then(function(ok) {
                     if (!ok) return;
@@ -970,7 +970,7 @@ define(['connectionManager'], function(connectionManager) {
                 return;
             }
             var col = Number(cell.dataset.col);
-            if (cell.closest('.ctsi-new')) {
+            if (cell.closest('.tvid-new')) {
                 state.cells[cellKey(k, state.columnCount)] = candidate;
                 state.columnCount++;
             } else {
@@ -995,8 +995,8 @@ define(['connectionManager'], function(connectionManager) {
                 toast('Current image is already applied.');
                 return Promise.resolve(false);
             }
-            var slot = page.querySelector('.ctsi-current .ctsi-slot[data-key="' + k + '"]');
-            if (slot) slot.classList.add('ctsi-applying');
+            var slot = page.querySelector('.tvid-current .tvid-slot[data-key="' + k + '"]');
+            if (slot) slot.classList.add('tvid-applying');
             return post('Apply', {
                 SeasonId: bits[0],
                 ImageType: bits[1],
@@ -1005,7 +1005,7 @@ define(['connectionManager'], function(connectionManager) {
             }).then(function() {
                 return true;
             }).finally(function() {
-                if (slot && slot.isConnected) slot.classList.remove('ctsi-applying');
+                if (slot && slot.isConnected) slot.classList.remove('tvid-applying');
             });
         }
 
@@ -1049,8 +1049,8 @@ define(['connectionManager'], function(connectionManager) {
                 toast('No season has a current ' + type.toLowerCase() + ' image.');
                 return Promise.resolve();
             }
-            page.querySelectorAll('.ctsi-current .ctsi-slot[data-type="' + type + '"] .ctsi-card').forEach(function(card) {
-                card.classList.add('ctsi-applying');
+            page.querySelectorAll('.tvid-current .tvid-slot[data-type="' + type + '"] .tvid-card').forEach(function(card) {
+                card.classList.add('tvid-applying');
             });
             seasons.forEach(function(season) {
                 chain = chain.then(function() {
@@ -1145,14 +1145,14 @@ define(['connectionManager'], function(connectionManager) {
                     });
                 });
             });
-            page.querySelectorAll('.ctsi-compare .ctsi-slot[data-col="' + state.selectedColumn + '"] .ctsi-card').forEach(function(card) {
-                card.classList.add('ctsi-applying');
+            page.querySelectorAll('.tvid-compare .tvid-slot[data-col="' + state.selectedColumn + '"] .tvid-card').forEach(function(card) {
+                card.classList.add('tvid-applying');
             });
             jobs.forEach(function(job) {
-                var current = page.querySelector('.ctsi-current .ctsi-slot[data-key="' + job.key + '"] .ctsi-card');
-                if (current) current.classList.add('ctsi-applying');
+                var current = page.querySelector('.tvid-current .tvid-slot[data-key="' + job.key + '"] .tvid-card');
+                if (current) current.classList.add('tvid-applying');
             });
-            page.querySelectorAll('.ctsi-apply-all').forEach(function(button) {
+            page.querySelectorAll('.tvid-apply-all').forEach(function(button) {
                 button.disabled = true;
             });
             var chain = Promise.resolve(),
@@ -1208,13 +1208,13 @@ define(['connectionManager'], function(connectionManager) {
         function loadShow(show) {
             if (!show) return;
             var generation = ++state.showLoadGeneration,
-                search = page.querySelector('#ctsiSearch');
+                search = page.querySelector('#tvidSearch');
             search.value = show.Name;
             state.searchDirty = false;
             state.searchSuggesting = false;
             showSearchResults();
             search.blur();
-            if (page.querySelector('#ctsiLevel').value === 'series') {
+            if (page.querySelector('#tvidLevel').value === 'series') {
                 setLoading(true, 'Fetching fresh series artwork for ' + show.Name + '…');
                 request('Fetch', {
                     SeriesId: show.Id,
@@ -1329,7 +1329,7 @@ define(['connectionManager'], function(connectionManager) {
             state.scrollRatio = max ? p.scrollLeft / max : 0;
             if (!state.scrollFrame) state.scrollFrame = requestAnimationFrame(function() {
                 state.scrollFrame = 0;
-                page.querySelectorAll('.ctsi-pool').forEach(function(q) {
+                page.querySelectorAll('.tvid-pool').forEach(function(q) {
                     if (q !== state.scrollSource) {
                         var target = state.scrollRatio * (q.scrollWidth - q.clientWidth);
                         if (Math.abs(q.scrollLeft - target) > .5) q.scrollLeft = target;
@@ -1345,10 +1345,10 @@ define(['connectionManager'], function(connectionManager) {
 
         function dragStatus(cell, dataTransfer) {
             var types = dataTransfer.types,
-                typeValid = Array.prototype.indexOf.call(types, 'application/x-ctsi-' + cell.dataset.type.toLowerCase()) >= 0,
-                batch = Array.prototype.indexOf.call(types, 'application/x-ctsi-all-seasons') >= 0,
-                targetSeason = cell.closest('.ctsi-season'),
-                sameSeason = targetSeason && Array.prototype.indexOf.call(types, 'application/x-ctsi-season-' + targetSeason.dataset.seasonIndex) >= 0;
+                typeValid = Array.prototype.indexOf.call(types, 'application/x-tvid-' + cell.dataset.type.toLowerCase()) >= 0,
+                batch = Array.prototype.indexOf.call(types, 'application/x-tvid-all-seasons') >= 0,
+                targetSeason = cell.closest('.tvid-season'),
+                sameSeason = targetSeason && Array.prototype.indexOf.call(types, 'application/x-tvid-season-' + targetSeason.dataset.seasonIndex) >= 0;
             return {
                 valid: typeValid && (!batch || sameSeason),
                 batch: batch,
@@ -1367,16 +1367,16 @@ define(['connectionManager'], function(connectionManager) {
                 layers = 3,
                 stack = document.createElement('div'),
                 tile = card.cloneNode(true);
-            stack.className = 'ctsi-drag-stack';
+            stack.className = 'tvid-drag-stack';
             stack.style.width = rect.width + step * layers + 'px';
             stack.style.height = rect.height + step * layers + 'px';
             for (var n = layers; n >= 1; n--) {
                 var ghost = document.createElement('div');
-                ghost.className = 'ctsi-drag-ghost';
+                ghost.className = 'tvid-drag-ghost';
                 ghost.style.cssText = 'left:' + n * step + 'px;top:' + n * step + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px;opacity:' + (1 - n * .2);
                 stack.appendChild(ghost);
             }
-            tile.classList.add('ctsi-drag-all');
+            tile.classList.add('tvid-drag-all');
             tile.style.cssText = 'left:0;top:0;width:' + rect.width + 'px;height:' + rect.height + 'px';
             tile.querySelectorAll('img').forEach(function(img) {
                 img.loading = 'eager';
@@ -1390,27 +1390,27 @@ define(['connectionManager'], function(connectionManager) {
         }
 
         function bind() {
-            page.querySelectorAll('.ctsi-card').forEach(function(card) {
+            page.querySelectorAll('.tvid-card').forEach(function(card) {
                 card.ondragstart = function(e) {
                     var data = dragPayload(card, e.ctrlKey),
                         payload = JSON.stringify(data),
                         type = data.candidate.Type.toLowerCase(),
-                        season = card.closest('.ctsi-season');
+                        season = card.closest('.tvid-season');
                     e.dataTransfer.setData('application/json', payload);
                     e.dataTransfer.setData('text/plain', payload);
-                    e.dataTransfer.setData('application/x-ctsi-' + type, '1');
-                    if (season) e.dataTransfer.setData('application/x-ctsi-season-' + season.dataset.seasonIndex, '1');
+                    e.dataTransfer.setData('application/x-tvid-' + type, '1');
+                    if (season) e.dataTransfer.setData('application/x-tvid-season-' + season.dataset.seasonIndex, '1');
                     if (data.batch) {
                         setBatchDragImage(e, card);
-                        e.dataTransfer.setData('application/x-ctsi-all-seasons', '1');
-                        card.classList.add('ctsi-drag-all');
-                        page.classList.add('ctsi-ctrl-down');
+                        e.dataTransfer.setData('application/x-tvid-all-seasons', '1');
+                        card.classList.add('tvid-drag-all');
+                        page.classList.add('tvid-ctrl-down');
                     }
                 };
                 card.ondragend = function(e) {
-                    card.classList.remove('ctsi-drag-all');
-                    if (!e.ctrlKey) page.classList.remove('ctsi-ctrl-down');
-                    page.querySelectorAll('.ctsi-slot').forEach(clearDropClasses);
+                    card.classList.remove('tvid-drag-all');
+                    if (!e.ctrlKey) page.classList.remove('tvid-ctrl-down');
+                    page.querySelectorAll('.tvid-slot').forEach(clearDropClasses);
                 };
                 var img = card.querySelector('img');
                 img.draggable = false;
@@ -1422,7 +1422,7 @@ define(['connectionManager'], function(connectionManager) {
                     } else card.classList.add('image-error');
                 };
                 watchImageSize(card);
-                var now = card.querySelector('.ctsi-now');
+                var now = card.querySelector('.tvid-now');
                 if (now) now.onclick = function(e) {
                     e.stopPropagation();
                     applyCandidate(card.dataset.key, dragPayload(card).candidate).then(function(ok) {
@@ -1431,7 +1431,7 @@ define(['connectionManager'], function(connectionManager) {
                         toast('Image applied.');
                     });
                 };
-                var remove = card.querySelector('.ctsi-remove-current');
+                var remove = card.querySelector('.tvid-remove-current');
                 if (remove) remove.onclick = function(e) {
                     e.stopPropagation();
                     remove.disabled = true;
@@ -1444,7 +1444,7 @@ define(['connectionManager'], function(connectionManager) {
                         toast('Remove failed: ' + (error.message || error));
                     });
                 };
-                var clear = card.querySelector('.ctsi-clear');
+                var clear = card.querySelector('.tvid-clear');
                 if (clear) clear.onclick = function(e) {
                     e.stopPropagation();
                     if (e.ctrlKey) {
@@ -1455,18 +1455,18 @@ define(['connectionManager'], function(connectionManager) {
                     render();
                 };
             });
-            var showHeading = page.querySelector('.ctsi-show-heading h2'),
+            var showHeading = page.querySelector('.tvid-show-heading h2'),
                 showLink = showHeading && showHeading.querySelector('a');
             if (showLink) {
                 showLink.onclick = function() {
-                    showHeading.classList.add('ctsi-preview-suppressed');
+                    showHeading.classList.add('tvid-preview-suppressed');
                     showLink.blur();
                 };
                 showHeading.onmouseleave = function() {
-                    showHeading.classList.remove('ctsi-preview-suppressed');
+                    showHeading.classList.remove('tvid-preview-suppressed');
                 };
             }
-            page.querySelectorAll('.ctsi-compare .ctsi-slot,.ctsi-new .ctsi-slot').forEach(function(cell) {
+            page.querySelectorAll('.tvid-compare .tvid-slot,.tvid-new .tvid-slot').forEach(function(cell) {
                 cell.ondragover = function(e) {
                     e.preventDefault();
                     var status = dragStatus(cell, e.dataTransfer);
@@ -1475,7 +1475,7 @@ define(['connectionManager'], function(connectionManager) {
                     cell.classList.toggle('drop-cross-season', status.valid && !status.sameSeason);
                     cell.classList.toggle('drop-all-seasons', status.valid && status.batch);
                     e.dataTransfer.dropEffect = status.valid ? 'copy' : 'none';
-                    if (status.valid && cell.closest('.ctsi-compare')) {
+                    if (status.valid && cell.closest('.tvid-compare')) {
                         var b = cell.getBoundingClientRect(),
                             r = (e.clientX - b.left) / b.width;
                         cell.classList.toggle('edge-left', r < .16);
@@ -1490,27 +1490,27 @@ define(['connectionManager'], function(connectionManager) {
                     drop(cell, e);
                 };
             });
-            page.querySelectorAll('.ctsi-new .ctsi-slot').forEach(function(cell) {
+            page.querySelectorAll('.tvid-new .tvid-slot').forEach(function(cell) {
                 cell.onclick = function() {
                     insertColumn(state.columnCount);
                     render();
                 };
             });
-            page.querySelectorAll('.ctsi-header-select').forEach(function(b) {
+            page.querySelectorAll('.tvid-header-select').forEach(function(b) {
                 b.onclick = function() {
                     state.selectedColumn = Number(b.dataset.col);
                     render();
                 };
             });
-            page.querySelectorAll('.ctsi-header-remove').forEach(function(b) {
+            page.querySelectorAll('.tvid-header-remove').forEach(function(b) {
                 b.onclick = function() {
                     removeColumn(Number(b.dataset.col));
                 };
             });
-            page.querySelectorAll('.ctsi-apply-all').forEach(function(b) {
+            page.querySelectorAll('.tvid-apply-all').forEach(function(b) {
                 b.onclick = applyAll;
             });
-            page.querySelectorAll('.ctsi-provider-retry').forEach(function(b) {
+            page.querySelectorAll('.tvid-provider-retry').forEach(function(b) {
                 b.onclick = function() {
                     b.disabled = true;
                     setLoading(true, 'Retrying provider requests…');
@@ -1522,8 +1522,8 @@ define(['connectionManager'], function(connectionManager) {
                     });
                 };
             });
-            var less = page.querySelector('.ctsi-pane-less'),
-                more = page.querySelector('.ctsi-pane-more');
+            var less = page.querySelector('.tvid-pane-less'),
+                more = page.querySelector('.tvid-pane-more');
             if (less) less.onclick = function() {
                 state.paneCount = Math.max(1, state.paneCount - 1);
                 render();
@@ -1532,7 +1532,7 @@ define(['connectionManager'], function(connectionManager) {
                 state.paneCount = Math.min(state.data.Seasons.length, state.paneCount + 1);
                 render();
             };
-            page.querySelectorAll('.ctsi-pool').forEach(function(p) {
+            page.querySelectorAll('.tvid-pool').forEach(function(p) {
                 p.onwheel = function(e) {
                     if (e.shiftKey) {
                         e.preventDefault();
@@ -1544,13 +1544,13 @@ define(['connectionManager'], function(connectionManager) {
                 };
             });
         }
-        var search = page.querySelector('#ctsiSearch'),
-            searchLabel = page.querySelector('.ctsi-combobox'),
-            searchHandle = page.querySelector('#ctsiSearchHandle'),
-            searchResults = page.querySelector('#ctsiShows');
+        var search = page.querySelector('#tvidSearch'),
+            searchLabel = page.querySelector('.tvid-combobox'),
+            searchHandle = page.querySelector('#tvidSearchHandle'),
+            searchResults = page.querySelector('#tvidShows');
         page.addEventListener('dragover', function(e) {
-            var cell = e.target.closest('.ctsi-current .ctsi-slot');
-            if (!cell || cell.closest('.ctsi-series-season')) return;
+            var cell = e.target.closest('.tvid-current .tvid-slot');
+            if (!cell || cell.closest('.tvid-series-season')) return;
             e.preventDefault();
             var status = dragStatus(cell, e.dataTransfer);
             cell.classList.toggle('drop-valid', status.valid);
@@ -1559,19 +1559,19 @@ define(['connectionManager'], function(connectionManager) {
             e.dataTransfer.dropEffect = status.valid ? 'copy' : 'none';
         });
         page.addEventListener('dragleave', function(e) {
-            var cell = e.target.closest('.ctsi-current .ctsi-slot');
-            if (cell && !cell.closest('.ctsi-series-season')) clearDropClasses(cell);
+            var cell = e.target.closest('.tvid-current .tvid-slot');
+            if (cell && !cell.closest('.tvid-series-season')) clearDropClasses(cell);
         });
         page.addEventListener('drop', function(e) {
-            var cell = e.target.closest('.ctsi-current .ctsi-slot');
-            if (!cell || cell.closest('.ctsi-series-season')) return;
+            var cell = e.target.closest('.tvid-current .tvid-slot');
+            if (!cell || cell.closest('.tvid-series-season')) return;
             clearDropClasses(cell);
             drop(cell, e);
         });
         page.addEventListener('click', function(e) {
-            var next = e.target.closest('.ctsi-next-missing');
+            var next = e.target.closest('.tvid-next-missing');
             if (next) {
-                var section = next.closest('.ctsi-season'),
+                var section = next.closest('.tvid-season'),
                     start = Number(section.dataset.seasonIndex),
                     type = next.dataset.type,
                     found = -1;
@@ -1588,7 +1588,7 @@ define(['connectionManager'], function(connectionManager) {
                             break;
                         }
                     }
-                var target = page.querySelector('.ctsi-season[data-season-index="' + found + '"]');
+                var target = page.querySelector('.tvid-season[data-season-index="' + found + '"]');
                 if (target) target.scrollIntoView({
                     behavior: 'smooth',
                     block: 'center'
@@ -1596,7 +1596,7 @@ define(['connectionManager'], function(connectionManager) {
                 else toast('No season is missing a ' + type.toLowerCase() + '.');
                 return;
             }
-            var ignore = e.target.closest('.ctsi-ignore');
+            var ignore = e.target.closest('.tvid-ignore');
             if (ignore && state.data) {
                 ignore.disabled = true;
                 post('Ignore', {
@@ -1642,7 +1642,7 @@ define(['connectionManager'], function(connectionManager) {
                 'show-availablebackdrop': 'Missing Show Backdrop Available'
             };
             Object.keys(options).forEach(function(name) {
-                var option = page.querySelector('#ctsiFilter option[value="' + name + '"]');
+                var option = page.querySelector('#tvidFilter option[value="' + name + '"]');
                 if (!option) return;
                 var count = x[options[name][0]] || 0;
                 option.disabled = false;
@@ -1652,13 +1652,13 @@ define(['connectionManager'], function(connectionManager) {
 
         function refreshAvailableCounts(force) {
             var generation = state.availabilityGeneration = (state.availabilityGeneration || 0) + 1,
-                level = page.querySelector('#ctsiLevel').value,
+                level = page.querySelector('#tvidLevel').value,
                 allLanguages = includeAllLanguages();
             return request('Availability', {
                 RefreshLiveState: !!force,
                 IncludeAllLanguages: allLanguages
             }).then(function(x) {
-                if (generation === state.availabilityGeneration && level === page.querySelector('#ctsiLevel').value && allLanguages === includeAllLanguages()) {
+                if (generation === state.availabilityGeneration && level === page.querySelector('#tvidLevel').value && allLanguages === includeAllLanguages()) {
                     state.availability = x;
                     updateAvailableOption();
                 }
@@ -1676,8 +1676,8 @@ define(['connectionManager'], function(connectionManager) {
             (function tick() {
                 refreshAvailableCounts(true).then(function(x) {
                     if (poll !== availabilityPoll) return;
-                    if (x.Building && !page.classList.contains('ctsi-loading')) page.querySelector('#ctsiStatus').textContent = 'Available cache building: ' + Number(x.Progress || 0).toFixed(0) + '%, continue using plugin as normal.';
-                    if (page.querySelector('#ctsiFilter').value !== 'all') discover(true, true);
+                    if (x.Building && !page.classList.contains('tvid-loading')) page.querySelector('#tvidStatus').textContent = 'Available cache building: ' + Number(x.Progress || 0).toFixed(0) + '%, continue using plugin as normal.';
+                    if (page.querySelector('#tvidFilter').value !== 'all') discover(true, true);
                 }).catch(function(error) {
                     console.warn('Availability poll failed:', error);
                 }).then(function() {
@@ -1694,7 +1694,7 @@ define(['connectionManager'], function(connectionManager) {
         page.addEventListener('viewshow', startAvailabilityPolling);
         page.addEventListener('viewhide', stopAvailabilityPolling);
         page.addEventListener('viewdestroy', stopAvailabilityPolling);
-        page.querySelector('#ctsiFilter').addEventListener('change', function() {
+        page.querySelector('#tvidFilter').addEventListener('change', function() {
             search.value = '';
             state.searchSuggesting = false;
             state.searchDirty = false;
@@ -1738,13 +1738,13 @@ define(['connectionManager'], function(connectionManager) {
             loadShow(show);
         }
         searchResults.addEventListener('mousedown', function(e) {
-            var result = e.target.closest('.ctsi-search-result');
+            var result = e.target.closest('.tvid-search-result');
             if (!result) return;
             e.preventDefault();
             selectSearchResult(result);
         });
         searchResults.addEventListener('click', function(e) {
-            selectSearchResult(e.target.closest('.ctsi-search-result'));
+            selectSearchResult(e.target.closest('.tvid-search-result'));
         });
         searchResults.addEventListener('scroll', function() {
             if (state.searchSuggesting && !state.showLoading && state.shows.length < state.showTotal && searchResults.scrollTop + searchResults.clientHeight >= searchResults.scrollHeight - 60) discover(false);
@@ -1800,8 +1800,8 @@ define(['connectionManager'], function(connectionManager) {
         });
 
         var appliedAllLanguages = false;
-        page.querySelector('#ctsiOptions').addEventListener('change', function() {
-            page.classList.toggle('ctsi-hide-labels', this.getValues().indexOf('labels') < 0);
+        page.querySelector('#tvidOptions').addEventListener('change', function() {
+            page.classList.toggle('tvid-hide-labels', this.getValues().indexOf('labels') < 0);
             var allLanguages = includeAllLanguages();
             if (allLanguages === appliedAllLanguages) return;
             appliedAllLanguages = allLanguages;
@@ -1815,7 +1815,7 @@ define(['connectionManager'], function(connectionManager) {
             });
         });
 
-        var tabs = Array.prototype.slice.call(page.querySelectorAll('.ctsi-tabs [role="tab"]'));
+        var tabs = Array.prototype.slice.call(page.querySelectorAll('.tvid-tabs [role="tab"]'));
         tabs.forEach(function(tab) {
             tab.addEventListener('click', function() {
                 tabs.forEach(function(other) {
@@ -1827,11 +1827,11 @@ define(['connectionManager'], function(connectionManager) {
             });
         });
 
-        var allFilterOptions = Array.prototype.slice.call(page.querySelector('#ctsiFilter').options);
+        var allFilterOptions = Array.prototype.slice.call(page.querySelector('#tvidFilter').options);
 
         // Emby's action sheet lists every option, including hidden ones, so only the level's options may be attached.
         function showFiltersForLevel(level) {
-            var filter = page.querySelector('#ctsiFilter'),
+            var filter = page.querySelector('#tvidFilter'),
                 prefix = level === 'series' ? 'show-' : 'season-';
             filter.textContent = '';
             allFilterOptions.forEach(function(option) {
@@ -1839,9 +1839,9 @@ define(['connectionManager'], function(connectionManager) {
             });
             updateAvailableOption();
         }
-        page.querySelector('#ctsiLevel').addEventListener('change', function() {
+        page.querySelector('#tvidLevel').addEventListener('change', function() {
             var level = this.value,
-                filter = page.querySelector('#ctsiFilter');
+                filter = page.querySelector('#tvidFilter');
             showFiltersForLevel(level);
             applyLayoutPreference(level);
             filter.value = 'all';
@@ -1870,7 +1870,7 @@ define(['connectionManager'], function(connectionManager) {
             layoutPreferences.season = settingValue(x, 'ArtworkLayoutSeason', layoutPreferences.season);
             layoutPreferences.series = settingValue(x, 'ArtworkLayoutSeries', layoutPreferences.series);
             applyLayoutPreference(currentLevel());
-            page.querySelector('#ctsiNotificationSchedule').textContent = 'Availability is rechecked every ' + Number(settingValue(x, 'AvailabilityCacheDays', 14)) + ' days.';
+            page.querySelector('#tvidNotificationSchedule').textContent = 'Availability is rechecked every ' + Number(settingValue(x, 'AvailabilityCacheDays', 14)) + ' days.';
         });
         startAvailabilityPolling();
         refreshFilterCounts();

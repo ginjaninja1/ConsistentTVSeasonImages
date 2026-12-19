@@ -29,34 +29,34 @@ using MediaBrowser.Model.Querying;
 using MediaBrowser.Model.Services;
 using MediaBrowser.Model.Serialization;
 
-namespace ConsistentTVSeasonImages.Services
+namespace TVImageDoctor.Services
 {
-    [Route("/ProviderImageHelper/Discover", "GET")]
+    [Route("/TVImageDoctor/Discover", "GET")]
     [Authenticated(Roles = "admin")]
     public sealed class DiscoverRequest : IReturn<DiscoverResult> { public string Filter { get; set; } public string Search { get; set; } public string AvailableType { get; set; } public string Level { get; set; } public bool IncludeAllLanguages { get; set; } public int? StartIndex { get; set; } public int? Limit { get; set; } }
-    [Route("/ProviderImageHelper/Show", "GET")]
+    [Route("/TVImageDoctor/Show", "GET")]
     [Authenticated(Roles = "admin")]
     public sealed class ShowRequest : IReturn<ShowResult> { public string SeriesId { get; set; } }
-    [Route("/ProviderImageHelper/Fetch", "GET")]
+    [Route("/TVImageDoctor/Fetch", "GET")]
     [Authenticated(Roles = "admin")]
     public sealed class FetchRequest : IReturn<FetchResult> { public string SeriesId { get; set; } public string SeasonId { get; set; } public bool SeriesOnly { get; set; } public bool IncludeAllLanguages { get; set; } public bool RefreshProviders { get; set; } }
-    [Route("/ProviderImageHelper/Apply", "POST")]
+    [Route("/TVImageDoctor/Apply", "POST")]
     [Authenticated(Roles = "admin")]
     public sealed class ApplyRequest : IReturn<ApplyResult> { public string SeasonId { get; set; } public string SeriesId { get; set; } public int? ImageIndex { get; set; } public int? SourceImageIndex { get; set; } public string SourceImageType { get; set; } public string SourceImageTag { get; set; } public string ImageType { get; set; } public string ImageUrl { get; set; } public string SourceItemId { get; set; } }
-    [Route("/ProviderImageHelper/Image", "DELETE")]
+    [Route("/TVImageDoctor/Image", "DELETE")]
     [Authenticated(Roles = "admin")]
     public sealed class RemoveImageRequest : IReturn<ApplyResult> { public string SeasonId { get; set; } public string SeriesId { get; set; } public int? ImageIndex { get; set; } public string ImageType { get; set; } }
-    [Route("/ProviderImageHelper/Cache", "DELETE")]
+    [Route("/TVImageDoctor/Cache", "DELETE")]
     [Authenticated(Roles = "admin")]
     public sealed class ClearCacheRequest : IReturn<ClearCacheResult> { }
-    [Route("/ProviderImageHelper/Ignore", "POST")]
+    [Route("/TVImageDoctor/Ignore", "POST")]
     [Authenticated(Roles = "admin")]
     public sealed class IgnoreRequest : IReturn<IgnoreResult> { public string SeriesId { get; set; } public bool Ignored { get; set; } }
-    [Route("/ProviderImageHelper/Availability", "GET")]
+    [Route("/TVImageDoctor/Availability", "GET")]
     [Authenticated(Roles = "admin")]
     public sealed class AvailabilityRequest : IReturn<AvailabilityStatus> { public bool RefreshLiveState { get; set; } public bool IncludeAllLanguages { get; set; } }
-    [Route("/ProviderImageHelper/Settings", "GET")]
-    [Route("/ProviderImageHelper/Settings", "POST")]
+    [Route("/TVImageDoctor/Settings", "GET")]
+    [Route("/TVImageDoctor/Settings", "POST")]
     [Authenticated(Roles = "admin")]
     public sealed class SettingsRequest : IReturn<SettingsResult> { public string NotifyWhenAvailable { get; set; } public string NotifySeriesWhenAvailable { get; set; } public string ArtworkLayoutSeason { get; set; } public string ArtworkLayoutSeries { get; set; } }
 
@@ -82,7 +82,7 @@ namespace ConsistentTVSeasonImages.Services
     public sealed class ProviderImageCacheEntry { public DateTime CreatedUtc { get; set; } public List<CachedRemoteImage> Images { get; set; } }
     public sealed class CachedRemoteImage { public string ProviderName { get; set; } public string Url { get; set; } public string ThumbnailUrl { get; set; } public int? Height { get; set; } public int? Width { get; set; } public string Language { get; set; } public string DisplayLanguage { get; set; } public ImageType Type { get; set; } }
 
-    public sealed class ProviderImageHelperService : IService
+    public sealed class TVImageDoctorService : IService
     {
         private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(1);
         private static readonly TimeSpan SeriesCacheLifetime = TimeSpan.FromMinutes(15);
@@ -102,8 +102,8 @@ namespace ConsistentTVSeasonImages.Services
         private const int AvailabilityCacheVersion = 7;
         private const int PreviousAvailabilityCacheVersion = 0;
         private readonly ILibraryManager library; private readonly IProviderManager providers; private readonly IFileSystem fileSystem; private readonly IImageProcessor imageProcessor; private readonly IServerConfigurationManager configuration; private readonly IJsonSerializer json; private readonly ILogger logger; private readonly IUserManager users; private readonly ISessionManager sessions; private readonly IActivityManager activities; private readonly string cachePath; private readonly string availabilityPath; private readonly string availabilityWorkPath;
-        public ProviderImageHelperService(ILibraryManager library, IProviderManager providers, IFileSystem fileSystem, IImageProcessor imageProcessor, IServerConfigurationManager configuration, IApplicationPaths applicationPaths, IJsonSerializer json, ILogManager logs, IUserManager users, ISessionManager sessions, IActivityManager activities)
-        { this.library = library; this.providers = providers; this.fileSystem = fileSystem; this.imageProcessor = imageProcessor; this.configuration = configuration; this.json = json; this.users = users; this.sessions = sessions; this.activities = activities; cachePath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "provider-images"); availabilityPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability.json"); availabilityWorkPath = Path.Combine(applicationPaths.CachePath, "consistent-tv-season-images", "availability-work.json"); logger = Plugin.Logger ?? logs.GetLogger("Consistent TV Season Images"); }
+        public TVImageDoctorService(ILibraryManager library, IProviderManager providers, IFileSystem fileSystem, IImageProcessor imageProcessor, IServerConfigurationManager configuration, IApplicationPaths applicationPaths, IJsonSerializer json, ILogManager logs, IUserManager users, ISessionManager sessions, IActivityManager activities)
+        { this.library = library; this.providers = providers; this.fileSystem = fileSystem; this.imageProcessor = imageProcessor; this.configuration = configuration; this.json = json; this.users = users; this.sessions = sessions; this.activities = activities; cachePath = Path.Combine(applicationPaths.CachePath, "tv-image-doctor", "provider-images"); availabilityPath = Path.Combine(applicationPaths.CachePath, "tv-image-doctor", "availability.json"); availabilityWorkPath = Path.Combine(applicationPaths.CachePath, "tv-image-doctor", "availability-work.json"); logger = Plugin.Logger ?? logs.GetLogger("TV Image Doctor"); }
 
         public object Get(DiscoverRequest request)
         {
@@ -339,11 +339,11 @@ namespace ConsistentTVSeasonImages.Services
                 logger.Info("Availability provider opportunity counts. Shows={0}, ShowPoster={1}, ShowThumb={2}, ShowBanner={3}, ShowBackdrop={4}, SeasonPoster={5}, SeasonBanner={6}", work.Opportunities.Count, work.Opportunities.Count(x => x.SeriesPoster), work.Opportunities.Count(x => x.SeriesThumb), work.Opportunities.Count(x => x.SeriesBanner), work.Opportunities.Count(x => x.SeriesBackdrop), work.Opportunities.Count(x => x.Poster), work.Opportunities.Count(x => x.Banner));
                 var overview = FormatAvailabilityOverview(work.Opportunities);
                 logger.Info("Availability dashboard alert text. Text={0}", overview);
-                CreateRunActivity("Consistent Season Images availability cache completed", overview, LogSeverity.Info);
+                CreateRunActivity("TV Image Doctor availability cache completed", overview, LogSeverity.Info);
                 logger.Info("Availability cache build completed. Shows={0}, AvailableShows={1}, PosterShows={2}, BannerShows={3}", series.Length, finalCache.SeriesIds.Count, posterShows, bannerShows);
             }
-            catch (OperationCanceledException) { CreateRunActivity("Consistent Season Images availability cache cancelled", "The resumable checkpoint was retained.", LogSeverity.Info); throw; }
-            catch (Exception ex) { CreateRunActivity("Consistent Season Images availability cache failed", ex.Message, LogSeverity.Error); throw; }
+            catch (OperationCanceledException) { CreateRunActivity("TV Image Doctor availability cache cancelled", "The resumable checkpoint was retained.", LogSeverity.Info); throw; }
+            catch (Exception ex) { CreateRunActivity("TV Image Doctor availability cache failed", ex.Message, LogSeverity.Error); throw; }
             finally { lock (AvailabilitySync) availabilityBuilding = false; }
         }
 
@@ -430,21 +430,21 @@ namespace ConsistentTVSeasonImages.Services
         }
         private async Task SendTransientAdminToast(string scope, string imageType, string preference, string text, CancellationToken cancellationToken)
         {
-            logger.Debug("Transient admin notification firing. Scope={0}, ImageType={1}, PreferenceSetting={2}, PreferenceValue={3}, Header={4}, Text={5}, TimeoutMs={6}", scope, imageType, scope == "Season" ? "NotifyWhenAvailable" : "NotifySeriesWhenAvailable", preference, "Consistent Season Images", text, 3000);
+            logger.Debug("Transient admin notification firing. Scope={0}, ImageType={1}, PreferenceSetting={2}, PreferenceValue={3}, Header={4}, Text={5}, TimeoutMs={6}", scope, imageType, scope == "Season" ? "NotifyWhenAvailable" : "NotifySeriesWhenAvailable", preference, "TV Image Doctor", text, 3000);
             var administratorIds = new HashSet<long>(users.GetUserIdList(new UserQuery { IsAdministrator = true, IsDisabled = false }, cancellationToken));
             var targets = sessions.Sessions.Where(x => administratorIds.Contains(x.UserInternalId)).ToArray(); var delivered = 0;
             foreach (var session in targets)
             {
-                try { await sessions.SendMessageCommand(null, session.Id, new MediaBrowser.Model.Session.MessageCommand { Header = "Consistent Season Images", Text = text, TimeoutMs = 3000 }, cancellationToken).ConfigureAwait(false); delivered++; }
+                try { await sessions.SendMessageCommand(null, session.Id, new MediaBrowser.Model.Session.MessageCommand { Header = "TV Image Doctor", Text = text, TimeoutMs = 3000 }, cancellationToken).ConfigureAwait(false); delivered++; }
                 catch (Exception ex) { logger.ErrorException("Transient admin notification failed. Session={0}, User={1}", ex, session.Id, session.UserName); }
             }
-            logger.Debug("Transient admin notification completed. Scope={0}, ImageType={1}, PreferenceSetting={2}, PreferenceValue={3}, ActiveAdminSessions={4}, Delivered={5}, Header={6}, Text={7}", scope, imageType, scope == "Season" ? "NotifyWhenAvailable" : "NotifySeriesWhenAvailable", preference, targets.Length, delivered, "Consistent Season Images", text);
+            logger.Debug("Transient admin notification completed. Scope={0}, ImageType={1}, PreferenceSetting={2}, PreferenceValue={3}, ActiveAdminSessions={4}, Delivered={5}, Header={6}, Text={7}", scope, imageType, scope == "Season" ? "NotifyWhenAvailable" : "NotifySeriesWhenAvailable", preference, targets.Length, delivered, "TV Image Doctor", text);
             logger.Info("Transient admin notification fired. ActiveAdminSessions={0}, Delivered={1}, Text={2}", targets.Length, delivered, text);
         }
 
         private void CreateRunActivity(string name, string overview, LogSeverity severity)
         {
-            try { activities.Create(new ActivityLogEntry { Name = name, Overview = overview, ShortOverview = overview, Type = "ConsistentSeasonImagesAvailability", Date = DateTimeOffset.UtcNow, Severity = severity }); logger.Info("Persistent dashboard activity created. Name={0}", name); }
+            try { activities.Create(new ActivityLogEntry { Name = name, Overview = overview, ShortOverview = overview, Type = "TVImageDoctorAvailability", Date = DateTimeOffset.UtcNow, Severity = severity }); logger.Info("Persistent dashboard activity created. Name={0}", name); }
             catch (Exception ex) { logger.ErrorException("Persistent dashboard activity could not be created. Name={0}", ex, name); }
         }
 
